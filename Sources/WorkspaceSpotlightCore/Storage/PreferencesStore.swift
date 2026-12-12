@@ -64,6 +64,20 @@ public final class PreferencesStore: @unchecked Sendable {
         saveEntries([], forEditor: editorID)
     }
 
+    public func cachedEntryIDs(forEditor editorID: String) -> Set<String> {
+        lock.lock()
+        defer { lock.unlock() }
+        return Set(cachedEntriesByID.values.filter { $0.editorID == editorID }.map(\.id))
+    }
+
+    public func updateEntry(_ entry: WorkspaceEntry) {
+        lock.lock()
+        cachedEntriesByID[entry.id] = entry
+        let snapshot = cachedEntriesByID
+        lock.unlock()
+        persistCacheToDisk(snapshot)
+    }
+
     public func entry(forID id: String) -> WorkspaceEntry? {
         lock.lock()
         defer { lock.unlock() }

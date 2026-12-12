@@ -123,15 +123,24 @@ public final class SyncCoordinator {
         }
 
         let limit = preferences.maxItemsPerEditor
+        let previousIDs = preferences.cachedEntryIDs(forEditor: provider.id)
         let entries = await Task.detached(priority: .utility) {
             provider.fetchRecentWorkspaces(limit: limit)
         }.value
 
+        let newIDs = Set(entries.map(\.id))
+        let staleIDs = Array(previousIDs.subtracting(newIDs))
+
         preferences.saveEntries(entries, forEditor: provider.id)
         do {
-            try await indexer.index(entries: entries, forEditor: provider.id, appURL: installation.appURL)
+            try await indexer.index(
+                entries: entries,
+                staleIDs: staleIDs,
+                forEditor: provider.id,
+                appURL: installation.appURL
+            )
             indexedCountsByID[provider.id] = entries.count
-            NSLog("[WorkspaceSpotlight] Indexed %d workspaces for %@", entries.count, provider.displayName)
+            NSLog("[WorkspaceSpotlight] Indexed %d workspaces for %@ (removed %d stale)", entries.count, provider.displayName, staleIDs.count)
         } catch {
             lastErrorMessage = "\(provider.displayName): \(error.localizedDescription)"
             NSLog("[WorkspaceSpotlight] Failed to index %@: %@", provider.displayName, error.localizedDescription)
@@ -159,6 +168,15 @@ public final class SyncCoordinator {
         do {
             try provider.open(workspace: entry, installation: installation)
             NSLog("[WorkspaceSpotlight] Opened '%@' in %@", entry.title, provider.displayName)
+
+            // Immediately refresh lastUsedDate + rankingHint in-place so Spotlight
+            // reinforces this workspace as a Top Hit without resetting its engagement history.
+            let refreshed = entry.withLastOpened(Date())
+            preferences.updateEntry(refreshed)
+            let appURL = installation.appURL
+            Task {
+                try? await self.indexer.touch(entry: refreshed, appURL: appURL)
+            }
             return true
         } catch {
             NSLog("[WorkspaceSpotlight] Failed to open '%@' in %@: %@", entry.title, provider.displayName, error.localizedDescription)

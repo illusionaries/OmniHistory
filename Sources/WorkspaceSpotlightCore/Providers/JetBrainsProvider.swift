@@ -202,7 +202,8 @@ public struct JetBrainsProvider: EditorProvider {
                 kind: .localFolder,
                 target: .filePath(expanded),
                 lastOpened: record.timestamp,
-                keywords: keywords
+                keywords: keywords,
+                searchPrefixes: Array(searchAliases.prefix(2))
             ))
             if results.count >= limit { break }
         }

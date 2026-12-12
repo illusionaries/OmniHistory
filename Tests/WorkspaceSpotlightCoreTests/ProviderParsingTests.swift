@@ -230,6 +230,13 @@ final class ProviderParsingTests: XCTestCase {
         let indexedCount = await mockIndexer.indexedCount(for: "fake-installed")
         XCTAssertEqual(indexedCount, 1)
 
+        // Opening an entry triggers in-place touch to reinforce Spotlight Top Hit ranking
+        let openedID = installedProvider.entries[0].id
+        XCTAssertTrue(coordinator.openWorkspace(uniqueIdentifier: openedID))
+        try await Task.sleep(nanoseconds: 100_000_000)
+        let touched = await mockIndexer.wasTouched(openedID)
+        XCTAssertTrue(touched)
+
         // Attempt to enable missing editor must be ignored
         coordinator.setEditorEnabled("fake-missing", enabled: true)
         XCTAssertFalse(coordinator.statuses.first(where: { $0.id == "fake-missing" })!.isEnabled)
@@ -240,6 +247,45 @@ final class ProviderParsingTests: XCTestCase {
         XCTAssertEqual(coordinator.totalIndexedCount, 0)
         let cleared = await mockIndexer.wasCleared("fake-installed")
         XCTAssertTrue(cleared)
+    }
+
+    func testSpotlightItemExactTitleRankingAndPrefixes() {
+        let indexer = SpotlightIndexer()
+        let entry = WorkspaceEntry(
+            editorID: "vscode",
+            editorDisplayName: "Visual Studio Code",
+            title: "vlsi-cad",
+            subtitle: "~/source/vlsi-cad",
+            kind: .localFolder,
+            target: .filePath("/tmp/vlsi-cad"),
+            lastOpened: Date(),
+            keywords: ["vlsi-cad", "vscode"],
+            searchPrefixes: ["vs", "code", "vscode"]
+        )
+
+        let topItem = indexer.makeSearchableItem(
+            for: entry,
+            rankIndex: 0,
+            domain: SpotlightIndexer.domainIdentifier(for: "vscode"),
+            iconData: nil
+        )
+        let lowerItem = indexer.makeSearchableItem(
+            for: entry,
+            rankIndex: 10,
+            domain: SpotlightIndexer.domainIdentifier(for: "vscode"),
+            iconData: nil
+        )
+
+        XCTAssertEqual(topItem.attributeSet.title, "vlsi-cad")
+        XCTAssertEqual(topItem.attributeSet.displayName, "vlsi-cad")
+        XCTAssertEqual(topItem.attributeSet.rankingHint?.intValue, 100)
+        XCTAssertLessThan(lowerItem.attributeSet.rankingHint?.intValue ?? 100, 100)
+        XCTAssertGreaterThanOrEqual(lowerItem.attributeSet.rankingHint?.intValue ?? 0, 50)
+
+        let alternates = topItem.attributeSet.alternateNames ?? []
+        XCTAssertTrue(alternates.contains("vs vlsi-cad"))
+        XCTAssertTrue(alternates.contains("code vlsi-cad"))
+        XCTAssertTrue(alternates.contains("ws vlsi-cad"))
     }
 
     func testLocalizationFilesParity() throws {
@@ -277,9 +323,21 @@ final class ProviderParsingTests: XCTestCase {
 private actor MockSearchIndexer: SearchIndexer {
     private var indexedByEditor: [String: [WorkspaceEntry]] = [:]
     private var clearedEditors: [String] = []
+    private var touchedIDs: [String] = []
+    private var deletedStaleIDs: [String] = []
 
-    func index(entries: [WorkspaceEntry], forEditor editorID: String, appURL: URL?) async throws {
+    func index(
+        entries: [WorkspaceEntry],
+        staleIDs: [String],
+        forEditor editorID: String,
+        appURL: URL?
+    ) async throws {
         indexedByEditor[editorID] = entries
+        deletedStaleIDs.append(contentsOf: staleIDs)
+    }
+
+    func touch(entry: WorkspaceEntry, appURL: URL?) async throws {
+        touchedIDs.append(entry.id)
     }
 
     func clear(editorID: String) async throws {
@@ -297,6 +355,10 @@ private actor MockSearchIndexer: SearchIndexer {
 
     func wasCleared(_ editorID: String) -> Bool {
         clearedEditors.contains(editorID)
+    }
+
+    func wasTouched(_ id: String) -> Bool {
+        touchedIDs.contains(id)
     }
 }
 

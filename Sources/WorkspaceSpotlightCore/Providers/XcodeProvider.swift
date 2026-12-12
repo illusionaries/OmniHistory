@@ -4,7 +4,7 @@ import Foundation
 public struct XcodeProvider: EditorProvider {
     public let id = "xcode"
     public let displayName = "Xcode"
-    public let searchAliases = ["xcode", "swift", "ios", "macos"]
+    public let searchAliases = ["xcode", "xc", "swift", "ios", "macos"]
     public let supportedBundleIdentifiers = ["com.apple.dt.Xcode"]
     public let fallbackAppNames = ["Xcode"]
 
@@ -89,7 +89,8 @@ public struct XcodeProvider: EditorProvider {
                 kind: .xcodeProject,
                 target: .filePath(record.path),
                 lastOpened: record.date,
-                keywords: keywords
+                keywords: keywords,
+                searchPrefixes: ["xc", "xcode"]
             )
         }
     }

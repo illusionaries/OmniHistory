@@ -58,7 +58,7 @@ public struct VSCodeFamilyProvider: EditorProvider {
             VSCodeFamilyProvider(variant: VSCodeVariant(
                 id: "vscode",
                 displayName: "Visual Studio Code",
-                searchAliases: ["vscode", "code", "vs code", "visual studio code"],
+                searchAliases: ["vs", "code", "vscode", "vs code", "visual studio code"],
                 bundleIdentifiers: ["com.microsoft.VSCode"],
                 fallbackAppNames: ["Visual Studio Code"],
                 appSupportFolderName: "Code",
@@ -67,7 +67,7 @@ public struct VSCodeFamilyProvider: EditorProvider {
             VSCodeFamilyProvider(variant: VSCodeVariant(
                 id: "cursor",
                 displayName: "Cursor",
-                searchAliases: ["cursor", "code"],
+                searchAliases: ["cursor", "cur", "code"],
                 bundleIdentifiers: ["com.todesktop.230313mzl4w4u92"],
                 fallbackAppNames: ["Cursor"],
                 appSupportFolderName: "Cursor",
@@ -483,7 +483,8 @@ public struct VSCodeFamilyProvider: EditorProvider {
                 kind: kind,
                 target: .filePath(localPath),
                 lastOpened: lastOpened,
-                keywords: keywords
+                keywords: keywords,
+                searchPrefixes: Array(searchAliases.prefix(3))
             )
         }
 
@@ -514,7 +515,8 @@ public struct VSCodeFamilyProvider: EditorProvider {
                 kind: isWorkspaceFile ? .workspaceFile : remote.kind,
                 target: .uri(uriString),
                 lastOpened: lastOpened,
-                keywords: keywords
+                keywords: keywords,
+                searchPrefixes: Array(searchAliases.prefix(3))
             )
         }
 

@@ -229,7 +229,8 @@ public struct ZedProvider: EditorProvider {
                     kind: .remoteSSH,
                     target: .remoteSSH(host: host, user: remoteUser, port: remotePort, path: firstPath),
                     lastOpened: lastOpened,
-                    keywords: keywords
+                    keywords: keywords,
+                    searchPrefixes: Array(searchAliases.prefix(2))
                 )
             } else {
                 let normalizedPaths = parsedPaths.map(PathUtilities.normalizeFilePath)
@@ -268,7 +269,8 @@ public struct ZedProvider: EditorProvider {
                     kind: validPaths.count > 1 ? .workspaceFile : .localFolder,
                     target: target,
                     lastOpened: lastOpened,
-                    keywords: keywords
+                    keywords: keywords,
+                    searchPrefixes: Array(searchAliases.prefix(2))
                 )
             }
 

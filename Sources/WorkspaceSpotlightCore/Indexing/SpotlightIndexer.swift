@@ -4,7 +4,13 @@ import Foundation
 import UniformTypeIdentifiers
 
 public protocol SearchIndexer: Sendable {
-    func index(entries: [WorkspaceEntry], forEditor editorID: String, appURL: URL?) async throws
+    func index(
+        entries: [WorkspaceEntry],
+        staleIDs: [String],
+        forEditor editorID: String,
+        appURL: URL?
+    ) async throws
+    func touch(entry: WorkspaceEntry, appURL: URL?) async throws
     func clear(editorID: String) async throws
     func clearAll() async throws
 }
@@ -22,29 +28,53 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
         "dev.workspacespotlight.editor.\(editorID)"
     }
 
-    public func index(entries: [WorkspaceEntry], forEditor editorID: String, appURL: URL?) async throws {
+    public func index(
+        entries: [WorkspaceEntry],
+        staleIDs: [String],
+        forEditor editorID: String,
+        appURL: URL?
+    ) async throws {
         guard CSSearchableIndex.isIndexingAvailable() else {
             NSLog("[WorkspaceSpotlight] CoreSpotlight indexing is not available on this system.")
             return
         }
 
+        // Incremental deletion: only delete items that actually left the recent list,
+        // preserving Spotlight's learned engagement ranking for still-active entries.
+        if !staleIDs.isEmpty {
+            try await deleteIdentifiers(staleIDs)
+        }
+
+        guard !entries.isEmpty else { return }
+
         let domain = Self.domainIdentifier(for: editorID)
         let iconData = appURL.flatMap { cachedIconPNG(forAppURL: $0) }
-        let searchableItems = entries.map { makeSearchableItem(for: $0, domain: domain, iconData: iconData) }
-
-        // Replace this editor's domain cleanly so stale or removed workspaces never linger.
-        try await deleteDomain(domain)
-        guard !searchableItems.isEmpty else { return }
-
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            searchableIndex.indexSearchableItems(searchableItems) { error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume(returning: ())
-                }
-            }
+        let searchableItems = entries.enumerated().map { index, entry in
+            makeSearchableItem(
+                for: entry,
+                rankIndex: index,
+                domain: domain,
+                iconData: iconData
+            )
         }
+
+        try await submitItems(searchableItems)
+    }
+
+    /// Re-indexes a single entry in-place with max rankingHint and fresh lastUsedDate
+    /// right when the user opens it from Spotlight, reinforcing Top Hit learning.
+    public func touch(entry: WorkspaceEntry, appURL: URL?) async throws {
+        guard CSSearchableIndex.isIndexingAvailable() else { return }
+        let domain = Self.domainIdentifier(for: entry.editorID)
+        let iconData = appURL.flatMap { cachedIconPNG(forAppURL: $0) }
+        let item = makeSearchableItem(
+            for: entry,
+            rankIndex: 0,
+            domain: domain,
+            iconData: iconData,
+            overrideRankingHint: 100
+        )
+        try await submitItems([item])
     }
 
     public func clear(editorID: String) async throws {
@@ -56,6 +86,30 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
         guard CSSearchableIndex.isIndexingAvailable() else { return }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             searchableIndex.deleteAllSearchableItems { error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: ())
+                }
+            }
+        }
+    }
+
+    private func submitItems(_ items: [CSSearchableItem]) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            searchableIndex.indexSearchableItems(items) { error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: ())
+                }
+            }
+        }
+    }
+
+    private func deleteIdentifiers(_ identifiers: [String]) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            searchableIndex.deleteSearchableItems(withIdentifiers: identifiers) { error in
                 if let error {
                     continuation.resume(throwing: error)
                 } else {
@@ -77,21 +131,45 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
         }
     }
 
-    private func makeSearchableItem(
+    /// Computes a smooth 0–100 Spotlight rankingHint prioritizing the most recent workspaces.
+    static func rankingHint(forRankIndex rankIndex: Int) -> Int {
+        if rankIndex <= 0 { return 100 }
+        if rankIndex < 5 { return 100 - rankIndex * 2 } // 98, 96, 94, 92
+        return max(50, 92 - (rankIndex - 4))
+    }
+
+    func makeSearchableItem(
         for entry: WorkspaceEntry,
+        rankIndex: Int,
         domain: String,
-        iconData: Data?
+        iconData: Data?,
+        overrideRankingHint: Int? = nil
     ) -> CSSearchableItem {
         let attributes = CSSearchableItemAttributeSet(contentType: .item)
 
+        // Use pure project title for 100% exact-match lexical scoring against Finder folders;
+        // the editor icon + subtitle clearly distinguish which editor opens the workspace.
+        attributes.title = entry.title
+        attributes.displayName = entry.title
+
         let badgeSuffix = entry.kind.badgeLabel.map { " [\($0)]" } ?? ""
-        let titleText = "\(entry.title) — \(entry.editorDisplayName)"
-        attributes.title = titleText
-        attributes.displayName = titleText
-        attributes.alternateNames = [entry.title, "\(entry.editorDisplayName) \(entry.title)"]
         attributes.contentDescription = "\(entry.editorDisplayName)\(badgeSuffix) • \(entry.subtitle)"
+
+        // High-weight alternate names: full editor-qualified name + short trigger prefixes
+        // (e.g. "vs <project>", "code <project>", "zed <project>", "ws <project>").
+        var alternates: [String] = [
+            "\(entry.title) — \(entry.editorDisplayName)",
+            "\(entry.editorDisplayName) \(entry.title)",
+            "ws \(entry.title)"
+        ]
+        for prefix in entry.searchPrefixes {
+            alternates.append("\(prefix) \(entry.title)")
+        }
+        attributes.alternateNames = PathUtilities.deduplicateKeywords(alternates)
+
         attributes.keywords = entry.keywords
         attributes.creator = entry.editorDisplayName
+        attributes.rankingHint = NSNumber(value: overrideRankingHint ?? Self.rankingHint(forRankIndex: rankIndex))
         attributes.lastUsedDate = entry.lastOpened ?? Date()
         attributes.contentModificationDate = entry.lastOpened ?? Date()
         attributes.relatedUniqueIdentifier = entry.id

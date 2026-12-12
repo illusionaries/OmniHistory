@@ -63,6 +63,7 @@ public struct WorkspaceEntry: Codable, Sendable, Hashable, Identifiable {
     public let target: WorkspaceTarget
     public let lastOpened: Date?
     public let keywords: [String]
+    public let searchPrefixes: [String]
 
     public init(
         editorID: String,
@@ -72,7 +73,8 @@ public struct WorkspaceEntry: Codable, Sendable, Hashable, Identifiable {
         kind: WorkspaceKind,
         target: WorkspaceTarget,
         lastOpened: Date? = nil,
-        keywords: [String] = []
+        keywords: [String] = [],
+        searchPrefixes: [String] = []
     ) {
         self.id = Self.makeStableID(editorID: editorID, canonicalKey: target.canonicalKey)
         self.editorID = editorID
@@ -83,6 +85,39 @@ public struct WorkspaceEntry: Codable, Sendable, Hashable, Identifiable {
         self.target = target
         self.lastOpened = lastOpened
         self.keywords = keywords
+        self.searchPrefixes = searchPrefixes
+    }
+
+    public func withLastOpened(_ date: Date) -> WorkspaceEntry {
+        WorkspaceEntry(
+            editorID: editorID,
+            editorDisplayName: editorDisplayName,
+            title: title,
+            subtitle: subtitle,
+            kind: kind,
+            target: target,
+            lastOpened: date,
+            keywords: keywords,
+            searchPrefixes: searchPrefixes
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, editorID, editorDisplayName, title, subtitle, kind, target, lastOpened, keywords, searchPrefixes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.editorID = try container.decode(String.self, forKey: .editorID)
+        self.editorDisplayName = try container.decode(String.self, forKey: .editorDisplayName)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.subtitle = try container.decode(String.self, forKey: .subtitle)
+        self.kind = try container.decode(WorkspaceKind.self, forKey: .kind)
+        self.target = try container.decode(WorkspaceTarget.self, forKey: .target)
+        self.lastOpened = try container.decodeIfPresent(Date.self, forKey: .lastOpened)
+        self.keywords = try container.decodeIfPresent([String].self, forKey: .keywords) ?? []
+        self.searchPrefixes = try container.decodeIfPresent([String].self, forKey: .searchPrefixes) ?? []
     }
 
     public static func makeStableID(editorID: String, canonicalKey: String) -> String {
