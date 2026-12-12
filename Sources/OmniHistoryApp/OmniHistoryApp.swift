@@ -4,30 +4,48 @@ import SwiftUI
 
 struct OmniHistoryApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @ObservedObject private var coordinator = AppRuntime.coordinator
 
     static let settingsWindowID = "settings"
 
     var body: some Scene {
-        MenuBarExtra {
-            MenuBarContent(coordinator: appDelegate.coordinator)
+        MenuBarExtra(isInserted: menuBarInsertedBinding) {
+            MenuBarContent(coordinator: coordinator)
         } label: {
-            Image(systemName: menuBarSymbolName)
-                .accessibilityLabel("OmniHistory")
+            MenuBarLabel(symbolName: menuBarSymbolName, appDelegate: appDelegate)
         }
         .menuBarExtraStyle(.menu)
 
-        Window(
+        settingsWindowScene
+    }
+
+    private var settingsWindowScene: some Scene {
+        let scene = Window(
             L10n.string("settings.window.title", fallback: "OmniHistory Settings"),
             id: Self.settingsWindowID
         ) {
-            SettingsView(
-                coordinator: appDelegate.coordinator,
-                indexer: appDelegate.indexer
+            SettingsWindowHost(
+                coordinator: coordinator,
+                indexer: AppRuntime.indexer,
+                appDelegate: appDelegate
             )
         }
         .defaultSize(width: 740, height: 520)
         .windowToolbarStyle(.unified)
         .windowResizability(.contentMinSize)
+
+        if #available(macOS 15.0, *) {
+            return scene.defaultLaunchBehavior(coordinator.showMenuBarIcon ? .suppressed : .presented)
+        } else {
+            return scene
+        }
+    }
+
+    private var menuBarInsertedBinding: Binding<Bool> {
+        Binding(
+            get: { coordinator.showMenuBarIcon },
+            set: { coordinator.setShowMenuBarIcon($0) }
+        )
     }
 
     private var menuBarSymbolName: String {
@@ -36,6 +54,34 @@ struct OmniHistoryApp: App {
             return preferred
         }
         return "rectangle.and.text.magnifyingglass"
+    }
+}
+
+private struct MenuBarLabel: View {
+    let symbolName: String
+    let appDelegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: symbolName)
+            .accessibilityLabel("OmniHistory")
+            .onAppear {
+                appDelegate.openSettings = { openWindow(id: OmniHistoryApp.settingsWindowID) }
+            }
+    }
+}
+
+private struct SettingsWindowHost: View {
+    @ObservedObject var coordinator: SyncCoordinator
+    let indexer: SpotlightIndexer
+    let appDelegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        SettingsView(coordinator: coordinator, indexer: indexer)
+            .onAppear {
+                appDelegate.openSettings = { openWindow(id: OmniHistoryApp.settingsWindowID) }
+            }
     }
 }
 

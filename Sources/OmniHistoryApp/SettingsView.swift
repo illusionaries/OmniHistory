@@ -206,7 +206,7 @@ struct SettingsView: View {
     }
 
     private var appVersionString: String {
-        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.1.0"
+        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2.0"
         return "v\(ver)"
     }
 }
@@ -308,8 +308,37 @@ private struct GeneralSettingsPane: View {
                         }
                     )
                 )
+
+                Toggle(
+                    L10n.string("settings.general.show_menu_bar_icon", fallback: "Show Menu Bar Icon"),
+                    isOn: Binding(
+                        get: { coordinator.showMenuBarIcon },
+                        set: { coordinator.setShowMenuBarIcon($0) }
+                    )
+                )
             } footer: {
-                if let note = optionalL10n("note.general.app_footer") {
+                if !coordinator.showMenuBarIcon {
+                    Text(L10n.string(
+                        "settings.general.menu_bar_hidden_hint",
+                        fallback: "Launch OmniHistory again to reopen Settings."
+                    ))
+                } else if let note = optionalL10n("note.general.app_footer") {
+                    Text(note)
+                }
+            }
+
+            Section {
+                Button(role: .destructive) {
+                    NSApplication.shared.terminate(nil)
+                } label: {
+                    Text(L10n.string("menu.action.quit", fallback: "Quit OmniHistory"))
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+            } footer: {
+                if let note = optionalL10n("note.general.quit_footer") {
                     Text(note)
                 }
             }

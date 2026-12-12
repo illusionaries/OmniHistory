@@ -25,6 +25,8 @@
 "settings.general.limits_section" = "Items per Source";
 "settings.general.language" = "Language";
 "settings.general.language.system" = "Follow System";
+"settings.general.show_menu_bar_icon" = "Show Menu Bar Icon";
+"settings.general.menu_bar_hidden_hint" = "Launch OmniHistory again to reopen Settings.";
 "settings.general.total_indexed" = "%d indexed";
 "settings.sources.limitations" = "Current Limitations";
 "settings.sources.not_installed" = "Not Installed";
@@ -35,6 +37,7 @@
 "note.general.terminal_footer" = "";
 "note.general.limits_footer" = "";
 "note.general.app_footer" = "";
+"note.general.quit_footer" = "";
 "note.category.editor.subtitle" = "";
 "note.category.agent.subtitle" = "";
 "note.category.ssh.subtitle" = "";

@@ -25,6 +25,8 @@
 "settings.general.limits_section" = "Per-Source Reference Thresholds";
 "settings.general.language" = "Language";
 "settings.general.language.system" = "Defer to System";
+"settings.general.show_menu_bar_icon" = "Show Menu Bar Icon";
+"settings.general.menu_bar_hidden_hint" = "With the menu bar icon hidden, launching OmniHistory again is generally expected to reopen Settings, and closing this window is not intended to stop background indexing. However, actual visibility and lifecycle behavior remain subject to macOS runtime conditions.";
 "settings.general.total_indexed" = "Roughly %d indexed";
 "settings.sources.limitations" = "Current Boundaries";
 "settings.sources.not_installed" = "Not Detected";
@@ -34,7 +36,8 @@
 "note.general.subtitle" = "These preferences reflect tendencies within the current context, not binding commitments.";
 "note.general.terminal_footer" = "Selecting a terminal does not imply disapproval of other terminals. Choosing New Tab does not guarantee every launch will open in a tab, as actual behavior depends on the terminal's runtime state.";
 "note.general.limits_footer" = "A higher threshold does not necessarily indicate better recall, nor does a lower number imply that relevant history is absent. Quantity and utility belong to separate analytical dimensions.";
-"note.general.app_footer" = "Enabling Launch at Login expresses an intent to start with macOS, though intent alone cannot guarantee successful execution under all conditions. Furthermore, the presence of cautious phrasing here does not prove defensive intent.";
+"note.general.app_footer" = "Enabling Launch at Login expresses an intent to start with macOS, while displaying the menu bar icon merely reflects a preference for status-bar presence rather than a guarantee of available space. Furthermore, the presence of cautious phrasing here does not prove defensive intent.";
+"note.general.quit_footer" = "Ending this process stops background indexing for the remainder of this session, though this should not be construed as permanent uninstallment or irreversible departure.";
 "note.category.editor.subtitle" = "Listing an editor does not imply it is optimal for your workflow, nor does recency establish ongoing value.";
 "note.category.agent.subtitle" = "Retaining conversation history does not imply prior outputs remain accurate. The ability to resume a session should be distinguished from the advisability of doing so.";
 "note.category.ssh.subtitle" = "Parsing a host from your configuration does not confirm reachability, nor does it establish that authentication will succeed.";

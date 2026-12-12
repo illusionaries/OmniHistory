@@ -12,6 +12,7 @@ public final class PreferencesStore: @unchecked Sendable {
     private static let preferredTerminalKey = "terminal.preferredID"
     private static let terminalOpenModeKey = "terminal.openMode"
     private static let appLanguageKey = "app.language"
+    private static let showMenuBarIconKey = "app.showMenuBarIcon"
 
     public init(
         defaults: UserDefaults = .standard,
@@ -65,6 +66,18 @@ public final class PreferencesStore: @unchecked Sendable {
         }
         set {
             defaults.set(newValue.rawValue, forKey: Self.appLanguageKey)
+        }
+    }
+
+    public var showMenuBarIcon: Bool {
+        get {
+            if defaults.object(forKey: Self.showMenuBarIconKey) == nil {
+                return true
+            }
+            return defaults.bool(forKey: Self.showMenuBarIconKey)
+        }
+        set {
+            defaults.set(newValue, forKey: Self.showMenuBarIconKey)
         }
     }
 

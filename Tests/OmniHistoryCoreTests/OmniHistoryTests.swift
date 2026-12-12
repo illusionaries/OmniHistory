@@ -324,6 +324,16 @@ final class OmniHistoryTests: XCTestCase {
         coordinator.setAppLanguage(.system)
         XCTAssertEqual(L10n.currentLanguage, .system)
 
+        // Menu bar icon is visible by default and persists toggles
+        XCTAssertTrue(prefs.showMenuBarIcon)
+        XCTAssertTrue(coordinator.showMenuBarIcon)
+        coordinator.setShowMenuBarIcon(false)
+        XCTAssertFalse(prefs.showMenuBarIcon)
+        XCTAssertFalse(coordinator.showMenuBarIcon)
+        coordinator.setShowMenuBarIcon(true)
+        XCTAssertTrue(prefs.showMenuBarIcon)
+        XCTAssertTrue(coordinator.showMenuBarIcon)
+
         // Cached entries preserve indexing order for source inspection
         let cached = coordinator.cachedEntries(forSource: "ghost-agent")
         XCTAssertEqual(cached.map(\.id), [entry.id])

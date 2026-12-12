@@ -25,6 +25,8 @@
 "settings.general.limits_section" = "每个来源的索引上限";
 "settings.general.language" = "语言";
 "settings.general.language.system" = "跟随系统";
+"settings.general.show_menu_bar_icon" = "显示菜单栏图标";
+"settings.general.menu_bar_hidden_hint" = "再次打开 OmniHistory 可重新打开设置。";
 "settings.general.total_indexed" = "已索引 %d 条";
 "settings.sources.limitations" = "当前限制";
 "settings.sources.not_installed" = "未安装";
@@ -35,6 +37,7 @@
 "note.general.terminal_footer" = "";
 "note.general.limits_footer" = "";
 "note.general.app_footer" = "";
+"note.general.quit_footer" = "";
 "note.category.editor.subtitle" = "";
 "note.category.agent.subtitle" = "";
 "note.category.ssh.subtitle" = "";

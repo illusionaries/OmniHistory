@@ -8,11 +8,10 @@ public final class SyncCoordinator: ObservableObject {
     @Published public private(set) var preferredTerminalID: String?
     @Published public private(set) var terminalOpenMode: TerminalOpenMode = .newTab
     @Published public private(set) var appLanguage: AppLanguage = .system
+    @Published public private(set) var showMenuBarIcon: Bool = true
     @Published public private(set) var lastSyncDate: Date?
     @Published public private(set) var isSyncing: Bool = false
     @Published public private(set) var lastErrorMessage: String?
-
-    public var onStateChanged: (() -> Void)?
 
     private let providers: [any HistoryProvider]
     private let preferences: PreferencesStore
@@ -35,6 +34,7 @@ public final class SyncCoordinator: ObservableObject {
         self.preferredTerminalID = preferences.preferredTerminalID
         self.terminalOpenMode = preferences.terminalOpenMode
         self.appLanguage = preferences.appLanguage
+        self.showMenuBarIcon = preferences.showMenuBarIcon
         L10n.setLanguage(preferences.appLanguage)
 
         self.watcher = HistoryWatcher { [weak self] in
@@ -65,7 +65,6 @@ public final class SyncCoordinator: ObservableObject {
 
     public func setItemLimit(_ limit: Int, for category: SourceCategory) {
         preferences.setItemLimit(limit, for: category)
-        notifyChanged()
         Task {
             await syncAll()
         }
@@ -78,13 +77,11 @@ public final class SyncCoordinator: ObservableObject {
     public func setPreferredTerminal(id: String) {
         preferences.preferredTerminalID = id
         preferredTerminalID = id
-        notifyChanged()
     }
 
     public func setTerminalOpenMode(_ mode: TerminalOpenMode) {
         preferences.terminalOpenMode = mode
         terminalOpenMode = mode
-        notifyChanged()
     }
 
     public var activeLocale: Locale {
@@ -98,7 +95,12 @@ public final class SyncCoordinator: ObservableObject {
         preferences.appLanguage = language
         L10n.setLanguage(language)
         appLanguage = language
-        notifyChanged()
+    }
+
+    public func setShowMenuBarIcon(_ show: Bool) {
+        guard show != showMenuBarIcon else { return }
+        preferences.showMenuBarIcon = show
+        showMenuBarIcon = show
     }
 
     public func cachedEntries(forSource sourceID: String) -> [HistoryEntry] {
@@ -135,7 +137,6 @@ public final class SyncCoordinator: ObservableObject {
         }
         refreshStatuses()
         refreshWatcherPaths()
-        notifyChanged()
     }
 
     public func setSourceEnabled(_ sourceID: String, enabled: Bool) {
@@ -145,7 +146,6 @@ public final class SyncCoordinator: ObservableObject {
         preferences.setSourceEnabled(sourceID, enabled: enabled)
         refreshStatuses()
         refreshWatcherPaths()
-        notifyChanged()
 
         Task {
             await syncProvider(provider)
@@ -156,7 +156,6 @@ public final class SyncCoordinator: ObservableObject {
         guard !isSyncing else { return }
         isSyncing = true
         lastErrorMessage = nil
-        notifyChanged()
 
         for provider in providers {
             await syncProviderInternal(provider)
@@ -166,20 +165,17 @@ public final class SyncCoordinator: ObservableObject {
         isSyncing = false
         refreshStatuses()
         refreshWatcherPaths()
-        notifyChanged()
     }
 
     private func syncProvider(_ provider: any HistoryProvider) async {
         isSyncing = true
         lastErrorMessage = nil
-        notifyChanged()
 
         await syncProviderInternal(provider)
 
         lastSyncDate = Date()
         isSyncing = false
         refreshStatuses()
-        notifyChanged()
     }
 
     private func syncProviderInternal(_ provider: any HistoryProvider) async {
@@ -299,9 +295,5 @@ public final class SyncCoordinator: ObservableObject {
             paths.append(contentsOf: provider.watchPaths())
         }
         watcher?.updateWatchedPaths(paths)
-    }
-
-    private func notifyChanged() {
-        onStateChanged?()
     }
 }

@@ -25,6 +25,8 @@
 "settings.general.limits_section" = "ソースごとの登録上限";
 "settings.general.language" = "言語";
 "settings.general.language.system" = "システムに従う";
+"settings.general.show_menu_bar_icon" = "メニューバーアイコンを表示";
+"settings.general.menu_bar_hidden_hint" = "再度 OmniHistory を起動すると設定が開きます。";
 "settings.general.total_indexed" = "%d 件登録済み";
 "settings.sources.limitations" = "現在の制限";
 "settings.sources.not_installed" = "未インストール";
@@ -35,6 +37,7 @@
 "note.general.terminal_footer" = "";
 "note.general.limits_footer" = "";
 "note.general.app_footer" = "";
+"note.general.quit_footer" = "";
 "note.category.editor.subtitle" = "";
 "note.category.agent.subtitle" = "";
 "note.category.ssh.subtitle" = "";

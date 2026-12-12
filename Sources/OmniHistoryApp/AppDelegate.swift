@@ -4,13 +4,36 @@ import Foundation
 import OmniHistoryCore
 
 @MainActor
+enum AppRuntime {
+    static let indexer = SpotlightIndexer()
+    static let coordinator = SyncCoordinator(indexer: indexer)
+}
+
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let indexer = SpotlightIndexer()
-    lazy var coordinator = SyncCoordinator(indexer: indexer)
+    var openSettings: (@MainActor () -> Void)?
+
+    private var coordinator: SyncCoordinator { AppRuntime.coordinator }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        if !coordinator.showMenuBarIcon {
+            NSApp.activate(ignoringOtherApps: true)
+        }
         coordinator.start()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        if let openSettings {
+            openSettings()
+            return false
+        }
+        return true
     }
 
     func applicationWillTerminate(_ notification: Notification) {

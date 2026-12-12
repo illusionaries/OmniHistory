@@ -25,6 +25,8 @@
 "settings.general.limits_section" = "各来源参考上限";
 "settings.general.language" = "语言";
 "settings.general.language.system" = "暂且参考系统设定";
+"settings.general.show_menu_bar_icon" = "显示菜单栏图标";
+"settings.general.menu_bar_hidden_hint" = "关闭菜单栏图标后，再次启动 OmniHistory 原则上会拉起设置窗口，而关闭此窗口本身并不必然意味着退出后台运行；但上述预期表现仍需结合 macOS 当下的实际运行环境综合判断。";
 "settings.general.total_indexed" = "暂计 %d 条，仅供参考";
 "settings.sources.limitations" = "阶段性边界";
 "settings.sources.not_installed" = "暂未检测到";
@@ -34,7 +36,8 @@
 "note.general.subtitle" = "此处配置反映的是当前语境下的偏好倾向，并不构成对系统后续行为的绝对承诺。";
 "note.general.terminal_footer" = "选择某一终端并不代表否定其他终端的合理性。即便选择在新标签页打开，也不必然意味着每次调用都会以标签页形式呈现，具体表现仍需结合终端当前状态综合判断。";
 "note.general.limits_footer" = "上限数值的高低并不足以直接说明索引质量或使用效率。较多条目不代表更易检索，较少条目也不等于信息必然缺失。";
-"note.general.app_footer" = "开启登录启动表达的是允许应用随系统启动的意愿，但意愿本身并不等同于启动行为在所有环境下都必然成功。此外，当前表达风格呈现防御性特征，并不代表本应用具有防御意图。";
+"note.general.app_footer" = "开启登录启动表达的是允许应用随系统启动的意愿，而显示菜单栏图标仅代表对顶部栏席位的偏好，并不保证菜单栏空间始终充裕。此外，当前表达风格呈现防御性特征，并不代表本应用具有防御意图。";
+"note.general.quit_footer" = "点击此按钮将结束本次后台运行并暂停后续索引更新，但这仅代表当前进程的暂时终止，不应被解读为永久卸载或不可逆的告别。";
 "note.category.editor.subtitle" = "列出某款编辑器并不意味着它一定适合你的工作流，出现近期项目也不能单独证明其当前仍具开发价值。";
 "note.category.agent.subtitle" = "保留对话记录并不代表其中的历史输出在当前仍然准确；能够恢复会话，也不等于应当继续该会话。";
 "note.category.ssh.subtitle" = "从配置文件中读取到某一主机，并不意味着该主机目前处于可达状态，更不能等同于你此刻具备相应权限。";
