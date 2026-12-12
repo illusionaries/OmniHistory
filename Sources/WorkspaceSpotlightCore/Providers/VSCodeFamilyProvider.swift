@@ -58,7 +58,7 @@ public struct VSCodeFamilyProvider: EditorProvider {
             VSCodeFamilyProvider(variant: VSCodeVariant(
                 id: "vscode",
                 displayName: "Visual Studio Code",
-                searchAliases: ["vs", "code", "vscode", "vs code", "visual studio code"],
+                searchAliases: ["vs", "vsc", "code", "vscode", "vs code", "visual studio code"],
                 bundleIdentifiers: ["com.microsoft.VSCode"],
                 fallbackAppNames: ["Visual Studio Code"],
                 appSupportFolderName: "Code",
@@ -484,7 +484,7 @@ public struct VSCodeFamilyProvider: EditorProvider {
                 target: .filePath(localPath),
                 lastOpened: lastOpened,
                 keywords: keywords,
-                searchPrefixes: Array(searchAliases.prefix(3))
+                searchPrefixes: Array(searchAliases.prefix(4))
             )
         }
 
@@ -516,7 +516,7 @@ public struct VSCodeFamilyProvider: EditorProvider {
                 target: .uri(uriString),
                 lastOpened: lastOpened,
                 keywords: keywords,
-                searchPrefixes: Array(searchAliases.prefix(3))
+                searchPrefixes: Array(searchAliases.prefix(4))
             )
         }
 

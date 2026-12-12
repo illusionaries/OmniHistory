@@ -260,7 +260,7 @@ final class ProviderParsingTests: XCTestCase {
             target: .filePath("/tmp/vlsi-cad"),
             lastOpened: Date(),
             keywords: ["vlsi-cad", "vscode"],
-            searchPrefixes: ["vs", "code", "vscode"]
+            searchPrefixes: ["vs", "vsc", "code", "vscode"]
         )
 
         let topItem = indexer.makeSearchableItem(
@@ -284,6 +284,7 @@ final class ProviderParsingTests: XCTestCase {
 
         let alternates = topItem.attributeSet.alternateNames ?? []
         XCTAssertTrue(alternates.contains("vs vlsi-cad"))
+        XCTAssertTrue(alternates.contains("vsc vlsi-cad"))
         XCTAssertTrue(alternates.contains("code vlsi-cad"))
         XCTAssertTrue(alternates.contains("ws vlsi-cad"))
     }
