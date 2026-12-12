@@ -40,22 +40,18 @@ cd "$ROOT_DIR"
 
 SDK_VERSION="$(xcrun --show-sdk-version 2>/dev/null || true)"
 MIN_MACOS_VERSION="13.0"
-PLATFORM_LINKER_FLAGS=()
-if [[ -n "$SDK_VERSION" ]]; then
-    PLATFORM_LINKER_FLAGS=(-Xlinker -platform_version -Xlinker macos -Xlinker "$MIN_MACOS_VERSION" -Xlinker "$SDK_VERSION")
-fi
 
 echo "==> Building $APP_NAME (release, universal=$UNIVERSAL_MODE, sdk=${SDK_VERSION:-default})..."
 if [[ "$UNIVERSAL_MODE" == "true" ]]; then
     # shellcheck disable=SC2086
-    swift build -c release --arch arm64 --arch x86_64 ${PLATFORM_LINKER_FLAGS[@]+"${PLATFORM_LINKER_FLAGS[@]}"} ${SWIFT_BUILD_FLAGS:-}
+    swift build -c release --arch arm64 --arch x86_64 ${SWIFT_BUILD_FLAGS:-}
     # shellcheck disable=SC2086
-    BIN_PATH="$(swift build -c release --arch arm64 --arch x86_64 ${PLATFORM_LINKER_FLAGS[@]+"${PLATFORM_LINKER_FLAGS[@]}"} ${SWIFT_BUILD_FLAGS:-} --show-bin-path)/$APP_NAME"
+    BIN_PATH="$(swift build -c release --arch arm64 --arch x86_64 ${SWIFT_BUILD_FLAGS:-} --show-bin-path)/$APP_NAME"
 else
     # shellcheck disable=SC2086
-    swift build -c release ${PLATFORM_LINKER_FLAGS[@]+"${PLATFORM_LINKER_FLAGS[@]}"} ${SWIFT_BUILD_FLAGS:-}
+    swift build -c release ${SWIFT_BUILD_FLAGS:-}
     # shellcheck disable=SC2086
-    BIN_PATH="$(swift build -c release ${PLATFORM_LINKER_FLAGS[@]+"${PLATFORM_LINKER_FLAGS[@]}"} ${SWIFT_BUILD_FLAGS:-} --show-bin-path)/$APP_NAME"
+    BIN_PATH="$(swift build -c release ${SWIFT_BUILD_FLAGS:-} --show-bin-path)/$APP_NAME"
 fi
 
 if [[ ! -f "$BIN_PATH" ]]; then
@@ -69,6 +65,11 @@ mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 chmod +x "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+if [[ -n "$SDK_VERSION" ]] && command -v vtool >/dev/null 2>&1; then
+    vtool -set-build-version macos "$MIN_MACOS_VERSION" "$SDK_VERSION" -replace \
+        -output "$APP_BUNDLE/Contents/MacOS/$APP_NAME" \
+        "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+fi
 cp "$ROOT_DIR/Resources/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 
 if [[ -n "$VERSION_OVERRIDE" ]]; then
