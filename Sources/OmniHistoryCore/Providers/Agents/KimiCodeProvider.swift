@@ -10,6 +10,7 @@ public struct KimiCodeProvider: HistoryProvider {
     public let fallbackAppNames = ["Kimi Code"]
     public let cliExecutableNames = ["kimi"]
     public let bundledIconName: String? = "kimi-code"
+    public let limitationReasonKey: String? = "limitation.resume_not_supported"
 
     private let baseDir: String
 
@@ -69,7 +70,8 @@ public struct KimiCodeProvider: HistoryProvider {
             try context.terminalLauncher.launch(
                 command: cmd,
                 workingDirectory: cwd,
-                preferredTerminalID: context.preferredTerminalID
+                preferredTerminalID: context.preferredTerminalID,
+                openMode: context.terminalOpenMode
             )
             return
         }

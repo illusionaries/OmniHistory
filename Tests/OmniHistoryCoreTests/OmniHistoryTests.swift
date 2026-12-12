@@ -300,6 +300,17 @@ final class OmniHistoryTests: XCTestCase {
         // Unavailable source cannot be enabled
         coordinator.setSourceEnabled("absent-editor", enabled: true)
         XCTAssertFalse(coordinator.statuses.first(where: { $0.id == "absent-editor" })!.isEnabled)
+
+        // Kimi Code and dsh are disabled under current limitations
+        XCTAssertEqual(KimiCodeProvider(baseDir: tempDir.path).detectAvailability().state, .unsupportedLimitation)
+        XCTAssertFalse(KimiCodeProvider(baseDir: tempDir.path).detectAvailability().canIndex)
+        XCTAssertEqual(DshProvider(baseDir: tempDir.path).detectAvailability().state, .unsupportedLimitation)
+        XCTAssertFalse(DshProvider(baseDir: tempDir.path).detectAvailability().canIndex)
+
+        // Default terminal open mode is New Tab
+        XCTAssertEqual(prefs.terminalOpenMode, .newTab)
+        coordinator.setTerminalOpenMode(.newWindow)
+        XCTAssertEqual(prefs.terminalOpenMode, .newWindow)
     }
 
     func testLocalizationFilesParity() throws {

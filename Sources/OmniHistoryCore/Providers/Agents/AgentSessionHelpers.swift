@@ -161,7 +161,8 @@ enum AgentSessionHelpers {
         try context.terminalLauncher.launch(
             command: command,
             workingDirectory: cwd,
-            preferredTerminalID: context.preferredTerminalID
+            preferredTerminalID: context.preferredTerminalID,
+            openMode: context.terminalOpenMode
         )
     }
 }

@@ -7,6 +7,7 @@ public struct DshProvider: HistoryProvider {
     public let searchAliases = ["dsh", "deepseek", "harness"]
     public let cliExecutableNames = ["dsh"]
     public let bundledIconName: String? = "dsh"
+    public let limitationReasonKey: String? = "limitation.resume_not_supported"
 
     private let baseDir: String
 

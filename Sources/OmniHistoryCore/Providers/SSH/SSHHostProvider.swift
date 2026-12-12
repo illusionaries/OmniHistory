@@ -92,7 +92,8 @@ public struct SSHHostProvider: HistoryProvider {
         try context.terminalLauncher.launch(
             command: command,
             workingDirectory: nil,
-            preferredTerminalID: context.preferredTerminalID
+            preferredTerminalID: context.preferredTerminalID,
+            openMode: context.terminalOpenMode
         )
     }
 

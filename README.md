@@ -8,8 +8,8 @@ Search anything with `⌘ Space` and jump straight back into your workspace, res
 
 - **Native Spotlight Integration**: Uses `CSSearchableIndex.default()` with tiered ranking (Editors `80–100` > SSH Hosts `75–95` > Coding Agents `60–85`), exact-match titles, incremental diff updates (preserving Spotlight engagement learning), click-through `touch`, and short trigger prefixes (`vs`, `vsc`, `zed`, `claude`, `cc`, `codex`, `oc`, `agy`, `kimi`, `dsh`, `pi`, `omp`, `ssh`).
 - **Full Login-Shell PATH Detection**: Automatically resolves your login-shell `PATH` (Homebrew, `~/.local/bin`, `~/.bun/bin`, nvm, cargo, etc.) to accurately detect CLI agents. When local history exists without an installed binary, items remain searchable with an explicit `[App/CLI Missing]` badge.
-- **Preferred Terminal Launcher**: Auto-detects Ghostty, kitty, iTerm2, Warp, WezTerm, Alacritty, and Terminal.app to resume CLI coding agents in the right working directory or open SSH sessions.
-- **Minimal Menu Bar + Native Settings Window (`⌘,`)**: Clean menu bar summary with a tabbed SwiftUI Settings window to toggle sources, adjust limits, choose your preferred terminal, and configure Launch at Login (`SMAppService`).
+- **Preferred Terminal Launcher (New Tab or New Window)**: Auto-detects Ghostty, kitty, iTerm2, WezTerm, Warp, Alacritty, and Terminal.app. Supports opening sessions in a **New Tab** (Ghostty native AppleScript, iTerm2, kitty remote control, WezTerm CLI, Terminal.app) or a **New Window**.
+- **Minimal Menu Bar + Native Settings Window (`⌘,`)**: Clean menu bar summary with a macOS-native sidebar Settings window to toggle sources, adjust limits, choose your preferred terminal & open mode, and configure Launch at Login (`SMAppService`).
 - **Multilingual Support**: Ships with native macOS `.lproj` localizations (`en`, `zh-Hans`, `zh-Hant`, `ja`) plus bilingual Spotlight search keywords.
 - **Extensible `HistoryProvider` Protocol**: Clean protocol-oriented architecture ready for new editors, agents, or any local history source.
 
@@ -26,10 +26,11 @@ Search anything with `⌘ Space` and jump straight back into your workspace, res
 - **OpenCode (`opencode`)**: `~/.local/share/opencode/opencode.db` → `opencode -s <id>`
 - **Claude Code (`claude`)**: `~/.claude/projects/*/*.jsonl` → `claude --resume <id>`
 - **Codex (`codex`)**: `~/.codex/state_*.sqlite` & `session_index.jsonl` → `codex resume <id>`
-- **Kimi Code**: `~/.kimi-code/session_index.jsonl` & `state.json` → `Kimi Code.app`
-- **dsh**: `~/.dsh/storages/session_projcache/sessions/*.json` → `dsh tui --resume <id>`
 - **OMP (`omp`)**: `~/.omp/agent/sessions/*/*.jsonl` & `history.db` → `omp --resume=<id>`
 - **Pi (`pi`)**: `~/.pi/agent/sessions/*/*.jsonl` → `pi --session <id>`
+
+### Current Limitations
+- **Kimi Code** and **dsh**: Disabled by default for now because direct session resume via deep link / CLI is not reliably supported yet. Both remain listed under *Current Limitations* in Settings and will be enabled once upstream session-resume support is available.
 
 ### SSH Hosts
 - **SSH Config**: `~/.ssh/config` (including `Include` directives, filtering wildcards) → `ssh <alias>`

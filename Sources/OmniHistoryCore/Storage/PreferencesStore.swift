@@ -9,6 +9,7 @@ public final class PreferencesStore: @unchecked Sendable {
     private static let enabledKeyPrefix = "source.enabled."
     private static let categoryLimitKeyPrefix = "indexing.limit."
     private static let preferredTerminalKey = "terminal.preferredID"
+    private static let terminalOpenModeKey = "terminal.openMode"
 
     public init(
         defaults: UserDefaults = .standard,
@@ -36,6 +37,19 @@ public final class PreferencesStore: @unchecked Sendable {
             } else {
                 defaults.removeObject(forKey: Self.preferredTerminalKey)
             }
+        }
+    }
+
+    public var terminalOpenMode: TerminalOpenMode {
+        get {
+            guard let raw = defaults.string(forKey: Self.terminalOpenModeKey),
+                  let mode = TerminalOpenMode(rawValue: raw) else {
+                return .newTab
+            }
+            return mode
+        }
+        set {
+            defaults.set(newValue.rawValue, forKey: Self.terminalOpenModeKey)
         }
     }
 

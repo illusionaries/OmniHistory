@@ -17,6 +17,9 @@ if CommandLine.arguments.contains("--dump") {
                 statusDesc = "AVAILABLE (\(loc))"
             case .historyOnlyMissingBinary:
                 statusDesc = "HISTORY ONLY (APP/CLI MISSING)"
+            case .unsupportedLimitation:
+                let reason = avail.limitationReasonKey.map { L10n.string($0) } ?? "current limitation"
+                statusDesc = "DISABLED (\(reason))"
             case .unavailable:
                 statusDesc = "not installed"
             }

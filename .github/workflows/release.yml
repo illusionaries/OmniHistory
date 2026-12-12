@@ -37,8 +37,10 @@ jobs:
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             VERSION_ARG="--version ${GITHUB_REF_NAME}"
           fi
-          ./scripts/build-app.sh --universal ${VERSION_ARG}
+          ./scripts/build-app.sh --universal --build-id "${GITHUB_RUN_ID}" ${VERSION_ARG}
           lipo -info dist/OmniHistory.app/Contents/MacOS/OmniHistory
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" dist/OmniHistory.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" dist/OmniHistory.app/Contents/Info.plist
 
       - name: Package zip & checksum
         run: |

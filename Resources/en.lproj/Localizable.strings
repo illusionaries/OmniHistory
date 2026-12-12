@@ -3,6 +3,7 @@
 "category.ssh_hosts" = "SSH Hosts";
 
 "spotlight.missing_binary_badge" = "App/CLI Missing";
+"limitation.resume_not_supported" = "Current limitation: session resume is not supported yet";
 
 "menu.tooltip" = "OmniHistory — Universal Spotlight history indexer";
 "menu.status.syncing" = "OmniHistory • Syncing index...";
@@ -17,15 +18,26 @@
 
 "settings.window.title" = "OmniHistory Settings";
 "settings.tab.general" = "General";
+"settings.sidebar.syncing" = "Syncing...";
+"settings.general.subtitle" = "Terminal launch behavior, indexing limits, and startup preferences.";
+"settings.category.editor.subtitle" = "Recent workspaces and projects from installed code editors.";
+"settings.category.agent.subtitle" = "Recent conversations from AI coding agents, resumable from Spotlight.";
+"settings.category.ssh.subtitle" = "SSH hosts parsed from ~/.ssh/config to connect instantly.";
 "settings.general.terminal_section" = "CLI & SSH Launch";
 "settings.general.preferred_terminal" = "Preferred Terminal";
-"settings.general.terminal_help" = "Used when resuming CLI coding agents or connecting to SSH hosts from Spotlight.";
+"settings.general.open_mode" = "Open Sessions In";
+"settings.general.open_mode.new_tab" = "New Tab (when supported)";
+"settings.general.open_mode.new_tab_short" = "New Tab";
+"settings.general.open_mode.new_window" = "New Window";
+"settings.general.tabs_unsupported_hint" = "%@ opens in a new window";
 "settings.general.limits_section" = "Max Indexed Items per Source";
 "settings.general.app_section" = "Application";
 "settings.general.total_indexed" = "%d items indexed";
 "settings.sources.detected" = "Detected";
+"settings.sources.limitations" = "Current Limitations";
 "settings.sources.not_installed" = "Not Installed";
 "settings.source.unavailable" = "Not Installed";
+"settings.source.limitation_badge" = "Current Limitation";
 "settings.source.ready" = "Ready";
 "settings.source.history_only" = "Local history found, but App/CLI was not found in PATH";
 "settings.source.not_detected" = "Not detected on this Mac";

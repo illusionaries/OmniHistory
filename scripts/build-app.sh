@@ -9,6 +9,7 @@ APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 INSTALL_MODE="false"
 UNIVERSAL_MODE="false"
 VERSION_OVERRIDE=""
+BUILD_ID_OVERRIDE=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -24,19 +25,18 @@ while [[ $# -gt 0 ]]; do
             VERSION_OVERRIDE="${2:-}"
             shift 2
             ;;
+        --build-id)
+            BUILD_ID_OVERRIDE="${2:-}"
+            shift 2
+            ;;
         *)
-            echo "Usage: $0 [--install] [--universal] [--version <semver>]" >&2
+            echo "Usage: $0 [--install] [--universal] [--version <semver>] [--build-id <id>]" >&2
             exit 1
             ;;
     esac
 done
 
 cd "$ROOT_DIR"
-
-if [[ ! -f "$ROOT_DIR/Resources/AppIcon.icns" || ! -d "$ROOT_DIR/Resources/Icons" ]]; then
-    echo "==> Generating AppIcon.icns and bundled source icons..."
-    swift "$ROOT_DIR/scripts/generate-icon.swift" "$ROOT_DIR/Resources"
-fi
 
 echo "==> Building $APP_NAME (release, universal=$UNIVERSAL_MODE)..."
 if [[ "$UNIVERSAL_MODE" == "true" ]]; then
@@ -67,6 +67,9 @@ cp "$ROOT_DIR/Resources/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 if [[ -n "$VERSION_OVERRIDE" ]]; then
     CLEAN_VERSION="${VERSION_OVERRIDE#v}"
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $CLEAN_VERSION" "$APP_BUNDLE/Contents/Info.plist"
+fi
+if [[ -n "$BUILD_ID_OVERRIDE" ]]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_ID_OVERRIDE" "$APP_BUNDLE/Contents/Info.plist"
 fi
 
 if [[ -f "$ROOT_DIR/Resources/AppIcon.icns" ]]; then

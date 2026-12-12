@@ -21,15 +21,18 @@ public enum HistoryOpenError: LocalizedError {
 public struct OpenContext: Sendable {
     public let availability: SourceAvailability
     public let preferredTerminalID: String?
+    public let terminalOpenMode: TerminalOpenMode
     public let terminalLauncher: TerminalLauncher
 
     public init(
         availability: SourceAvailability,
         preferredTerminalID: String?,
+        terminalOpenMode: TerminalOpenMode = .newTab,
         terminalLauncher: TerminalLauncher = .shared
     ) {
         self.availability = availability
         self.preferredTerminalID = preferredTerminalID
+        self.terminalOpenMode = terminalOpenMode
         self.terminalLauncher = terminalLauncher
     }
 }
@@ -48,6 +51,8 @@ public protocol HistoryProvider: Sendable {
     /// Optional bundled PNG icon name inside `Resources/Icons/<name>.png` (without `.png`).
     var bundledIconName: String? { get }
     var isSecondaryWhenMissing: Bool { get }
+    /// Non-nil when a source is temporarily disabled due to a known current limitation (e.g. cannot resume).
+    var limitationReasonKey: String? { get }
 
     /// Checks whether local history files/databases exist on disk even if the binary/app is missing.
     func hasLocalHistory() -> Bool
@@ -64,6 +69,7 @@ public extension HistoryProvider {
     var cliExecutableNames: [String] { [] }
     var bundledIconName: String? { nil }
     var isSecondaryWhenMissing: Bool { false }
+    var limitationReasonKey: String? { nil }
 
     func detectGUIApp() -> (url: URL, bundleID: String?)? {
         for bundleID in supportedBundleIdentifiers {
@@ -103,6 +109,17 @@ public extension HistoryProvider {
         let gui = detectGUIApp()
         let cli = detectCLIExecutable()
         let hasHistory = hasLocalHistory()
+
+        if let reasonKey = limitationReasonKey {
+            return SourceAvailability(
+                state: .unsupportedLimitation,
+                appURL: gui?.url,
+                cliExecutablePath: cli,
+                bundleIdentifier: gui?.bundleID,
+                hasLocalHistory: hasHistory,
+                limitationReasonKey: reasonKey
+            )
+        }
 
         if gui != nil || cli != nil {
             return SourceAvailability(

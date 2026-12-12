@@ -6,6 +6,7 @@ public final class SyncCoordinator: ObservableObject {
     @Published public private(set) var statuses: [SourceStatus] = []
     @Published public private(set) var terminals: [TerminalApp] = []
     @Published public private(set) var preferredTerminalID: String?
+    @Published public private(set) var terminalOpenMode: TerminalOpenMode = .newTab
     @Published public private(set) var lastSyncDate: Date?
     @Published public private(set) var isSyncing: Bool = false
     @Published public private(set) var lastErrorMessage: String?
@@ -31,6 +32,7 @@ public final class SyncCoordinator: ObservableObject {
         self.indexer = indexer
         self.terminalLauncher = terminalLauncher
         self.preferredTerminalID = preferences.preferredTerminalID
+        self.terminalOpenMode = preferences.terminalOpenMode
 
         self.watcher = HistoryWatcher { [weak self] in
             Task { @MainActor [weak self] in
@@ -73,6 +75,12 @@ public final class SyncCoordinator: ObservableObject {
     public func setPreferredTerminal(id: String) {
         preferences.preferredTerminalID = id
         preferredTerminalID = id
+        notifyChanged()
+    }
+
+    public func setTerminalOpenMode(_ mode: TerminalOpenMode) {
+        preferences.terminalOpenMode = mode
+        terminalOpenMode = mode
         notifyChanged()
     }
 
@@ -212,6 +220,7 @@ public final class SyncCoordinator: ObservableObject {
         let context = OpenContext(
             availability: availability,
             preferredTerminalID: preferredTerminalID,
+            terminalOpenMode: terminalOpenMode,
             terminalLauncher: terminalLauncher
         )
 

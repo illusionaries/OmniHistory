@@ -170,12 +170,30 @@ public struct HistoryEntry: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
+public enum TerminalOpenMode: String, Codable, Sendable, CaseIterable, Identifiable {
+    case newTab
+    case newWindow
+
+    public var id: String { rawValue }
+
+    public var localizedTitle: String {
+        switch self {
+        case .newTab:
+            return L10n.string("settings.general.open_mode.new_tab", fallback: "New Tab (when supported)")
+        case .newWindow:
+            return L10n.string("settings.general.open_mode.new_window", fallback: "New Window")
+        }
+    }
+}
+
 public enum SourceAvailabilityState: String, Codable, Sendable, Hashable {
     /// Both executable (GUI app or CLI binary) and source are ready.
     case available
     /// Local history exists on disk, but the GUI app or CLI binary is missing.
     /// Still indexable with an explicit `[App/CLI Missing]` badge in Spotlight.
     case historyOnlyMissingBinary
+    /// Source is intentionally disabled due to a known upstream/resume limitation.
+    case unsupportedLimitation
     /// Neither executable nor local history was detected.
     case unavailable
 }
@@ -186,19 +204,22 @@ public struct SourceAvailability: Sendable, Hashable {
     public let cliExecutablePath: String?
     public let bundleIdentifier: String?
     public let hasLocalHistory: Bool
+    public let limitationReasonKey: String?
 
     public init(
         state: SourceAvailabilityState,
         appURL: URL? = nil,
         cliExecutablePath: String? = nil,
         bundleIdentifier: String? = nil,
-        hasLocalHistory: Bool = false
+        hasLocalHistory: Bool = false,
+        limitationReasonKey: String? = nil
     ) {
         self.state = state
         self.appURL = appURL
         self.cliExecutablePath = cliExecutablePath
         self.bundleIdentifier = bundleIdentifier
         self.hasLocalHistory = hasLocalHistory
+        self.limitationReasonKey = limitationReasonKey
     }
 
     public var isExecutableInstalled: Bool {
@@ -211,6 +232,10 @@ public struct SourceAvailability: Sendable, Hashable {
 
     public var isMissingBinary: Bool {
         state == .historyOnlyMissingBinary
+    }
+
+    public var isDisabledByLimitation: Bool {
+        state == .unsupportedLimitation
     }
 
     public static let unavailable = SourceAvailability(state: .unavailable)
