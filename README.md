@@ -60,3 +60,12 @@ open ~/Applications/OmniHistory.app
 # Query CoreSpotlight entries indexed by OmniHistory
 ~/Applications/OmniHistory.app/Contents/MacOS/OmniHistory --query "vlsi"
 ```
+
+## Credits & Trademarks
+
+- Bundled AI brand icon assets for **Antigravity**, **Claude**, **Codex (OpenAI)**, **dsh (DeepSeek)**, and **Kimi** are sourced from [LobeHub Icons (`@lobehub/icons`)](https://github.com/lobehub/lobe-hub) (MIT License).
+- The **OpenCode** icon is sourced from [opencode.ai](https://opencode.ai) ([anomalyco/opencode](https://github.com/anomalyco/opencode)).
+- The **Pi** icon is sourced from [earendil-works/pi](https://github.com/earendil-works/pi).
+- The **OMP (Oh-My-Pi)** icon is sourced from [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi).
+- Desktop editor icons (Visual Studio Code, Cursor, Zed, Xcode, JetBrains IDEs, etc.) and the macOS Terminal icon for SSH hosts are read dynamically from the locally installed applications on your Mac at runtime and are not redistributed in this repository.
+- All product names, logos, and brands are the property of their respective owners (Apple, Anthropic, OpenAI, Google, DeepSeek, Moonshot AI, Anomaly/OpenCode, Microsoft, Zed Industries, JetBrains, etc.). OmniHistory is an independent community utility and is not affiliated with or endorsed by any of them.

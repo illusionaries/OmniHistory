@@ -72,13 +72,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         let hostingController = NSHostingController(rootView: rootView)
-        let window = NSWindow(contentViewController: hostingController)
+        hostingController.sizingOptions = []
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 700, height: 500),
+            styleMask: NSWindow.StyleMask([.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]),
+            backing: .buffered,
+            defer: false
+        )
+        window.contentViewController = hostingController
+        window.minSize = NSSize(width: 620, height: 420)
         window.title = L10n.string("settings.window.title", fallback: "OmniHistory Settings")
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.styleMask = NSWindow.StyleMask([.titled, .closable, .miniaturizable, .fullSizeContentView])
-        window.setContentSize(NSSize(width: 680, height: 480))
-        window.isMovableByWindowBackground = true
+        window.toolbarStyle = .unified
         window.center()
         window.isReleasedWhenClosed = false
         self.settingsWindow = window

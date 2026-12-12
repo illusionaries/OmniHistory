@@ -6,9 +6,10 @@ public struct SSHHostProvider: HistoryProvider {
     public let category: SourceCategory = .sshHost
     public let searchAliases = ["ssh", "server", "host"]
     public let cliExecutableNames = ["ssh"]
-    public let bundledIconName: String? = "ssh"
+    public let bundledIconName: String? = nil
 
     private let sshConfigPath: String
+    private static let terminalAppURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
 
     public init(sshConfigPath: String? = nil) {
         if let sshConfigPath {
@@ -26,11 +27,12 @@ public struct SSHHostProvider: HistoryProvider {
     public func detectAvailability() -> SourceAvailability {
         let cli = detectCLIExecutable()
         let hasConfig = hasLocalHistory()
+        let iconAppURL = FileManager.default.fileExists(atPath: Self.terminalAppURL.path) ? Self.terminalAppURL : nil
         if cli != nil && hasConfig {
-            return SourceAvailability(state: .available, cliExecutablePath: cli, hasLocalHistory: true)
+            return SourceAvailability(state: .available, appURL: iconAppURL, cliExecutablePath: cli, hasLocalHistory: true)
         }
         if hasConfig {
-            return SourceAvailability(state: .historyOnlyMissingBinary, hasLocalHistory: true)
+            return SourceAvailability(state: .historyOnlyMissingBinary, appURL: iconAppURL, hasLocalHistory: true)
         }
         return .unavailable
     }

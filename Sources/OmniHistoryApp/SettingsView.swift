@@ -57,65 +57,74 @@ struct SettingsView: View {
     let indexer: SpotlightIndexer
     @Binding var launchAtLogin: Bool
 
-    @State private var selection: SettingsSection = .general
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var selection: SettingsSection? = .general
 
-    var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-                .frame(width: 204)
-                .background(VisualEffectSidebarBackground())
-
-            Divider()
-
-            detailPane
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(nsColor: .windowBackgroundColor))
-        }
-        .frame(width: 680, height: 480)
+    private var activeSection: SettingsSection {
+        selection ?? .general
     }
 
-    // MARK: - Sidebar
-
-    private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Top padding for transparent macOS traffic lights
-            Spacer().frame(height: 30)
-
-            // App header
-            HStack(spacing: 10) {
-                if let appImg = indexer.resolveIconImage(appURL: nil, bundledIconName: "omnihistory") {
-                    Image(nsImage: appImg)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: 32, height: 32)
-                        .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+    var body: some View {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            sidebarContent
+                .navigationSplitViewColumnWidth(min: 195, ideal: 210, max: 240)
+                .modifier(HideSidebarToggleModifier())
+        } detail: {
+            detailContent
+                .navigationTitle(activeSection.title)
+                .navigationSubtitle(activeSection.subtitle)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            Task { await coordinator.syncAll() }
+                        } label: {
+                            Label(
+                                L10n.string("menu.action.refresh", fallback: "Refresh Index Now"),
+                                systemImage: "arrow.clockwise"
+                            )
+                        }
+                        .disabled(coordinator.isSyncing)
+                        .help(L10n.string("menu.action.refresh", fallback: "Refresh Index Now"))
+                    }
                 }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("OmniHistory")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text(appVersionString)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    // MARK: - Native Liquid Glass Sidebar
+
+    private var sidebarContent: some View {
+        List(selection: $selection) {
+            Section {
+                sidebarRow(for: .general, count: nil)
+                sidebarRow(for: .category(.editor), count: coordinator.indexedCount(for: .editor))
+                sidebarRow(for: .category(.codingAgent), count: coordinator.indexedCount(for: .codingAgent))
+                sidebarRow(for: .category(.sshHost), count: coordinator.indexedCount(for: .sshHost))
+            } header: {
+                HStack(spacing: 9) {
+                    if let appImg = indexer.resolveIconImage(appURL: nil, bundledIconName: "omnihistory") {
+                        Image(nsImage: appImg)
+                            .resizable()
+                            .interpolation(.high)
+                            .frame(width: 28, height: 28)
+                            .shadow(color: .black.opacity(0.15), radius: 1.5, y: 0.5)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("OmniHistory")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.primary)
+                        Text(appVersionString)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                .textCase(nil)
+                .padding(.bottom, 6)
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 16)
-
-            // Navigation list
-            VStack(spacing: 3) {
-                sidebarButton(for: .general, count: nil)
-                sidebarButton(for: .category(.editor), count: coordinator.indexedCount(for: .editor))
-                sidebarButton(for: .category(.codingAgent), count: coordinator.indexedCount(for: .codingAgent))
-                sidebarButton(for: .category(.sshHost), count: coordinator.indexedCount(for: .sshHost))
-            }
-            .padding(.horizontal, 10)
-
-            Spacer()
-
-            Divider().padding(.horizontal, 12)
-
-            // Footer status bar
-            HStack(spacing: 8) {
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom) {
+            HStack(spacing: 7) {
                 Circle()
                     .fill(coordinator.isSyncing ? Color.orange : Color.green)
                     .frame(width: 7, height: 7)
@@ -130,97 +139,53 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-
                 Spacer()
-
-                Button {
-                    Task { await coordinator.syncAll() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11, weight: .medium))
-                }
-                .buttonStyle(.borderless)
-                .disabled(coordinator.isSyncing)
-                .help(L10n.string("menu.action.refresh", fallback: "Refresh Index Now"))
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.vertical, 9)
         }
     }
 
-    private func sidebarButton(for section: SettingsSection, count: Int?) -> some View {
-        let isSelected = selection == section
-        return Button {
-            selection = section
-        } label: {
-            HStack(spacing: 9) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(section.badgeColor)
-                        .frame(width: 22, height: 22)
-                    Image(systemName: section.iconName)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-
-                Text(section.title)
-                    .font(.system(size: 13, weight: isSelected ? .medium : .regular))
-                    .foregroundStyle(isSelected ? Color.primary : Color.primary.opacity(0.86))
-
-                Spacer()
-
-                if let count, count > 0 {
-                    Text("\(count)")
-                        .font(.system(size: 11, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(isSelected ? Color.primary.opacity(0.8) : Color.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(Color.primary.opacity(isSelected ? 0.10 : 0.06))
-                        .clipShape(Capsule())
-                }
+    private func sidebarRow(for section: SettingsSection, count: Int?) -> some View {
+        HStack(spacing: 9) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(section.badgeColor.gradient)
+                    .frame(width: 22, height: 22)
+                Image(systemName: section.iconName)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear)
-            )
+
+            Text(section.title)
+                .font(.system(size: 13))
+
+            Spacer()
+
+            if let count, count > 0 {
+                Text("\(count)")
+                    .font(.system(size: 11, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(.quaternary)
+                    .clipShape(Capsule())
+            }
         }
-        .buttonStyle(.plain)
+        .padding(.vertical, 2)
+        .tag(section)
     }
 
     // MARK: - Detail Pane
 
-    private var detailPane: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header
-            VStack(alignment: .leading, spacing: 3) {
-                Text(selection.title)
-                    .font(.system(size: 18, weight: .semibold))
-                Text(selection.subtitle)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 22)
-            .padding(.top, 22)
-            .padding(.bottom, 14)
-
-            Divider()
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    switch selection {
-                    case .general:
-                        GeneralSettingsPane(coordinator: coordinator, launchAtLogin: $launchAtLogin)
-                    case .category(let cat):
-                        CategorySourcesPane(category: cat, coordinator: coordinator, indexer: indexer)
-                    }
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 18)
-            }
+    @ViewBuilder
+    private var detailContent: some View {
+        switch activeSection {
+        case .general:
+            GeneralSettingsPane(coordinator: coordinator, launchAtLogin: $launchAtLogin)
+        case .category(let cat):
+            CategorySourcesPane(category: cat, coordinator: coordinator, indexer: indexer)
         }
     }
 
@@ -230,109 +195,91 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - General Pane
+private struct HideSidebarToggleModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 14.0, *) {
+            content.toolbar(removing: .sidebarToggle)
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - General Pane (Native macOS Grouped Form)
 
 private struct GeneralSettingsPane: View {
     @ObservedObject var coordinator: SyncCoordinator
     @Binding var launchAtLogin: Bool
 
     var body: some View {
-        SettingsCard(title: L10n.string("settings.general.terminal_section", fallback: "CLI & SSH Launch")) {
-            VStack(spacing: 12) {
-                HStack {
-                    Text(L10n.string("settings.general.preferred_terminal", fallback: "Preferred Terminal"))
-                        .font(.system(size: 13))
-                    Spacer()
-                    Picker("", selection: Binding(
+        Form {
+            Section(L10n.string("settings.general.terminal_section", fallback: "CLI & SSH Launch")) {
+                Picker(
+                    L10n.string("settings.general.preferred_terminal", fallback: "Preferred Terminal"),
+                    selection: Binding(
                         get: { coordinator.activeTerminal.id },
                         set: { coordinator.setPreferredTerminal(id: $0) }
-                    )) {
-                        ForEach(coordinator.terminals.filter(\.isInstalled)) { terminal in
-                            Text(terminal.displayName).tag(terminal.id)
-                        }
+                    )
+                ) {
+                    ForEach(coordinator.terminals.filter(\.isInstalled)) { terminal in
+                        Text(terminal.displayName).tag(terminal.id)
                     }
-                    .labelsHidden()
-                    .frame(width: 170)
                 }
 
-                Divider()
-
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.string("settings.general.open_mode", fallback: "Open Sessions In"))
-                            .font(.system(size: 13))
-                        if !coordinator.activeTerminal.supportsTabs {
-                            Text(L10n.format(
-                                "settings.general.tabs_unsupported_hint",
-                                fallback: "%@ opens in a new window",
-                                coordinator.activeTerminal.displayName
-                            ))
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                    Picker("", selection: Binding(
+                Picker(
+                    L10n.string("settings.general.open_mode", fallback: "Open Sessions In"),
+                    selection: Binding(
                         get: { coordinator.terminalOpenMode },
                         set: { coordinator.setTerminalOpenMode($0) }
-                    )) {
-                        Text(L10n.string("settings.general.open_mode.new_tab_short", fallback: "New Tab"))
-                            .tag(TerminalOpenMode.newTab)
-                        Text(L10n.string("settings.general.open_mode.new_window", fallback: "New Window"))
-                            .tag(TerminalOpenMode.newWindow)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 190)
-                    .disabled(!coordinator.activeTerminal.supportsTabs)
+                    )
+                ) {
+                    Text(L10n.string("settings.general.open_mode.new_tab_short", fallback: "New Tab"))
+                        .tag(TerminalOpenMode.newTab)
+                    Text(L10n.string("settings.general.open_mode.new_window", fallback: "New Window"))
+                        .tag(TerminalOpenMode.newWindow)
+                }
+                .pickerStyle(.segmented)
+                .disabled(!coordinator.activeTerminal.supportsTabs)
+
+                if !coordinator.activeTerminal.supportsTabs {
+                    Text(L10n.format(
+                        "settings.general.tabs_unsupported_hint",
+                        fallback: "%@ opens in a new window",
+                        coordinator.activeTerminal.displayName
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
             }
-        }
 
-        SettingsCard(title: L10n.string("settings.general.limits_section", fallback: "Max Indexed Items per Source")) {
-            VStack(spacing: 10) {
-                ForEach(Array(SourceCategory.allCases.enumerated()), id: \.element.id) { idx, category in
-                    if idx > 0 { Divider() }
-                    HStack {
-                        Text(category.localizedTitle)
-                            .font(.system(size: 13))
-                        Spacer()
-                        Text("\(coordinator.itemLimit(for: category))")
-                            .font(.system(size: 12, weight: .medium))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 30, alignment: .trailing)
-                        Stepper("", value: Binding(
+            Section(L10n.string("settings.general.limits_section", fallback: "Max Indexed Items per Source")) {
+                ForEach(SourceCategory.allCases) { category in
+                    Stepper(
+                        value: Binding(
                             get: { coordinator.itemLimit(for: category) },
                             set: { coordinator.setItemLimit($0, for: category) }
-                        ), in: 5...150, step: 5)
-                        .labelsHidden()
-                        .controlSize(.small)
+                        ),
+                        in: 5...150,
+                        step: 5
+                    ) {
+                        HStack {
+                            Text(category.localizedTitle)
+                            Spacer()
+                            Text("\(coordinator.itemLimit(for: category))")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
-        }
 
-        SettingsCard(title: L10n.string("settings.general.app_section", fallback: "Application")) {
-            VStack(spacing: 12) {
+            Section(L10n.string("settings.general.app_section", fallback: "Application")) {
+                Toggle(
+                    L10n.string("menu.action.launch_at_login", fallback: "Launch at Login"),
+                    isOn: $launchAtLogin
+                )
+
                 HStack {
-                    Text(L10n.string("menu.action.launch_at_login", fallback: "Launch at Login"))
-                        .font(.system(size: 13))
-                    Spacer()
-                    Toggle("", isOn: $launchAtLogin)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                        .controlSize(.small)
-                }
-
-                Divider()
-
-                HStack(spacing: 10) {
-                    Button(L10n.string("menu.action.refresh", fallback: "Refresh Index Now")) {
-                        Task { await coordinator.syncAll() }
-                    }
-                    .disabled(coordinator.isSyncing)
-
                     Button(L10n.string("menu.action.redetect", fallback: "Re-detect Sources")) {
                         coordinator.detectAll(refreshShellPath: true)
                         Task { await coordinator.syncAll() }
@@ -340,13 +287,18 @@ private struct GeneralSettingsPane: View {
                     .disabled(coordinator.isSyncing)
 
                     Spacer()
+
+                    if coordinator.isSyncing {
+                        ProgressView().controlSize(.small)
+                    }
                 }
             }
         }
+        .formStyle(.grouped)
     }
 }
 
-// MARK: - Category Sources Pane
+// MARK: - Category Sources Pane (Native macOS Grouped Form)
 
 private struct CategorySourcesPane: View {
     let category: SourceCategory
@@ -359,42 +311,36 @@ private struct CategorySourcesPane: View {
         let limited = all.filter { $0.availability.isDisabledByLimitation }
         let missing = all.filter { $0.availability.state == .unavailable }
 
-        if !active.isEmpty {
-            SettingsCard(title: L10n.string("settings.sources.detected", fallback: "Detected")) {
-                VStack(spacing: 0) {
-                    ForEach(Array(active.enumerated()), id: \.element.id) { idx, status in
-                        if idx > 0 { Divider().padding(.vertical, 6) }
-                        SourceCardRow(status: status, coordinator: coordinator, indexer: indexer)
+        Form {
+            if !active.isEmpty {
+                Section(L10n.string("settings.sources.detected", fallback: "Detected")) {
+                    ForEach(active) { status in
+                        SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
                     }
                 }
             }
-        }
 
-        if !limited.isEmpty {
-            SettingsCard(title: L10n.string("settings.sources.limitations", fallback: "Current Limitations")) {
-                VStack(spacing: 0) {
-                    ForEach(Array(limited.enumerated()), id: \.element.id) { idx, status in
-                        if idx > 0 { Divider().padding(.vertical, 6) }
-                        SourceCardRow(status: status, coordinator: coordinator, indexer: indexer)
+            if !limited.isEmpty {
+                Section(L10n.string("settings.sources.limitations", fallback: "Current Limitations")) {
+                    ForEach(limited) { status in
+                        SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
                     }
                 }
             }
-        }
 
-        if !missing.isEmpty {
-            SettingsCard(title: L10n.string("settings.sources.not_installed", fallback: "Not Installed")) {
-                VStack(spacing: 0) {
-                    ForEach(Array(missing.enumerated()), id: \.element.id) { idx, status in
-                        if idx > 0 { Divider().padding(.vertical, 6) }
-                        SourceCardRow(status: status, coordinator: coordinator, indexer: indexer)
+            if !missing.isEmpty {
+                Section(L10n.string("settings.sources.not_installed", fallback: "Not Installed")) {
+                    ForEach(missing) { status in
+                        SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
                     }
                 }
             }
         }
+        .formStyle(.grouped)
     }
 }
 
-private struct SourceCardRow: View {
+private struct SourceFormRow: View {
     let status: SourceStatus
     @ObservedObject var coordinator: SyncCoordinator
     let indexer: SpotlightIndexer
@@ -453,7 +399,7 @@ private struct SourceCardRow: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Color.primary.opacity(0.06))
+                        .background(.quaternary)
                         .clipShape(Capsule())
                 }
 
@@ -505,35 +451,6 @@ private struct SourceCardRow: View {
     }
 }
 
-// MARK: - Reusable Chrome
-
-private struct SettingsCard<Content: View>: View {
-    let title: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-                .padding(.leading, 4)
-
-            content
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(nsColor: .controlBackgroundColor))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-                )
-        }
-    }
-}
-
 private struct StatusPill: View {
     let text: String
     let color: Color
@@ -547,16 +464,4 @@ private struct StatusPill: View {
             .foregroundStyle(color)
             .clipShape(Capsule())
     }
-}
-
-private struct VisualEffectSidebarBackground: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = .sidebar
-        view.blendingMode = .behindWindow
-        view.state = .followsWindowActiveState
-        return view
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
