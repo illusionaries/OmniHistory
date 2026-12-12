@@ -1,0 +1,17 @@
+"menu.tooltip" = "WorkspaceSpotlight — Spotlight 編輯器工作區索引";
+"menu.status.syncing" = "WorkspaceSpotlight • 正在同步索引...";
+"menu.status.indexed" = "WorkspaceSpotlight • 已索引 %d 個工作區 (%@)";
+"menu.status.ready" = "WorkspaceSpotlight • 準備就緒";
+"menu.section.editors" = "編輯器索引開關";
+"menu.editors.none" = "未偵測到支援的編輯器";
+"menu.editor.paused_suffix" = "（已暫停）";
+"menu.editor.not_installed" = "%@（未安裝）";
+"menu.editor.more_not_installed" = "其他未安裝編輯器 (%d)";
+"menu.action.refresh" = "立即重新整理索引";
+"menu.action.redetect" = "重新偵測已安裝編輯器";
+"menu.action.launch_at_login" = "登入時自動啟動";
+"menu.action.quit" = "結束 WorkspaceSpotlight";
+
+"error.editor_not_installed" = "尚未安裝 %@。";
+"error.invalid_target" = "無法開啟工作區目標：%@";
+"error.launch_failed" = "啟動編輯器失敗：%@";

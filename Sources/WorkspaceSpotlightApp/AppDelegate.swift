@@ -1,0 +1,72 @@
+import AppKit
+import CoreSpotlight
+import Foundation
+import ServiceManagement
+import WorkspaceSpotlightCore
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let coordinator = SyncCoordinator()
+    private var statusBarController: StatusBarController?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        statusBarController = StatusBarController(
+            coordinator: coordinator,
+            launchAtLoginProvider: { [weak self] in self?.isLaunchAtLoginEnabled() ?? false },
+            toggleLaunchAtLogin: { [weak self] in self?.toggleLaunchAtLogin() }
+        )
+
+        coordinator.onStateChanged = { [weak self] in
+            self?.statusBarController?.rebuildMenu()
+        }
+
+        coordinator.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        coordinator.stop()
+    }
+
+    func application(
+        _ application: NSApplication,
+        continue userActivity: NSUserActivity,
+        restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void
+    ) -> Bool {
+        if userActivity.activityType == CSSearchableItemActionType,
+           let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String {
+            return coordinator.openWorkspace(uniqueIdentifier: identifier)
+        }
+        return false
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard url.scheme?.lowercased() == "workspacespotlight",
+                  url.host?.lowercased() == "open",
+                  let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                  let id = components.queryItems?.first(where: { $0.name == "id" })?.value else {
+                continue
+            }
+            _ = coordinator.openWorkspace(uniqueIdentifier: id)
+        }
+    }
+
+    // MARK: - Launch at Login (SMAppService)
+
+    private func isLaunchAtLoginEnabled() -> Bool {
+        SMAppService.mainApp.status == .enabled
+    }
+
+    private func toggleLaunchAtLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+            } else {
+                try SMAppService.mainApp.register()
+            }
+        } catch {
+            NSLog("[WorkspaceSpotlight] Failed to toggle Launch at Login: %@", error.localizedDescription)
+        }
+        statusBarController?.rebuildMenu()
+    }
+}

@@ -1,0 +1,17 @@
+"menu.tooltip" = "WorkspaceSpotlight — Spotlight editor workspace indexer";
+"menu.status.syncing" = "WorkspaceSpotlight • Syncing index...";
+"menu.status.indexed" = "WorkspaceSpotlight • %d workspaces indexed (%@)";
+"menu.status.ready" = "WorkspaceSpotlight • Ready";
+"menu.section.editors" = "Editor Indexing";
+"menu.editors.none" = "No supported editors detected";
+"menu.editor.paused_suffix" = " (Paused)";
+"menu.editor.not_installed" = "%@ (Not Installed)";
+"menu.editor.more_not_installed" = "Other Uninstalled Editors (%d)";
+"menu.action.refresh" = "Refresh Index Now";
+"menu.action.redetect" = "Re-detect Installed Editors";
+"menu.action.launch_at_login" = "Launch at Login";
+"menu.action.quit" = "Quit WorkspaceSpotlight";
+
+"error.editor_not_installed" = "%@ is not installed.";
+"error.invalid_target" = "Cannot open workspace target: %@";
+"error.launch_failed" = "Failed to launch editor: %@";

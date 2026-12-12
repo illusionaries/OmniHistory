@@ -1,0 +1,17 @@
+"menu.tooltip" = "WorkspaceSpotlight — Spotlight エディタ ワークスペース索引";
+"menu.status.syncing" = "WorkspaceSpotlight • インデックスを同期中...";
+"menu.status.indexed" = "WorkspaceSpotlight • %d 件のワークスペースを登録済み (%@)";
+"menu.status.ready" = "WorkspaceSpotlight • 準備完了";
+"menu.section.editors" = "エディタ索引の切り替え";
+"menu.editors.none" = "対応エディタが見つかりません";
+"menu.editor.paused_suffix" = "（一時停止）";
+"menu.editor.not_installed" = "%@（未インストール）";
+"menu.editor.more_not_installed" = "その他の未インストールエディタ (%d)";
+"menu.action.refresh" = "今すぐインデックスを更新";
+"menu.action.redetect" = "インストール済みエディタを再検出";
+"menu.action.launch_at_login" = "ログイン時に自動起動";
+"menu.action.quit" = "WorkspaceSpotlight を終了";
+
+"error.editor_not_installed" = "%@ はインストールされていません。";
+"error.invalid_target" = "ワークスペースを開けません: %@";
+"error.launch_failed" = "エディタの起動に失敗しました: %@";

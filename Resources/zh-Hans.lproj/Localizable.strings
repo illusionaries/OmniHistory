@@ -1,0 +1,17 @@
+"menu.tooltip" = "WorkspaceSpotlight — Spotlight 编辑器工作区索引";
+"menu.status.syncing" = "WorkspaceSpotlight • 正在同步索引...";
+"menu.status.indexed" = "WorkspaceSpotlight • 已索引 %d 个工作区 (%@)";
+"menu.status.ready" = "WorkspaceSpotlight • 准备就绪";
+"menu.section.editors" = "编辑器索引开关";
+"menu.editors.none" = "未探测到受支持的编辑器";
+"menu.editor.paused_suffix" = "（已暂停）";
+"menu.editor.not_installed" = "%@（未安装）";
+"menu.editor.more_not_installed" = "其他未安装编辑器 (%d)";
+"menu.action.refresh" = "立即刷新索引";
+"menu.action.redetect" = "重新探测已安装编辑器";
+"menu.action.launch_at_login" = "开机自动启动";
+"menu.action.quit" = "退出 WorkspaceSpotlight";
+
+"error.editor_not_installed" = "未安装 %@。";
+"error.invalid_target" = "无法打开工作区目标：%@";
+"error.launch_failed" = "启动编辑器失败：%@";
