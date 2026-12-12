@@ -23,9 +23,13 @@
 "settings.general.open_mode.new_window" = "新視窗";
 "settings.general.tabs_unsupported_hint" = "%@ 僅支援於新視窗開啟";
 "settings.general.limits_section" = "每個來源的索引上限";
+"settings.general.language" = "語言";
+"settings.general.language.system" = "跟隨系統";
 "settings.general.total_indexed" = "已索引 %d 筆";
 "settings.sources.limitations" = "目前限制";
 "settings.sources.not_installed" = "未安裝";
+"settings.source.empty" = "尚無索引記錄";
+"settings.source.open" = "開啟";
 
 "error.source_unavailable" = "尚未安裝 %@。";
 "error.invalid_target" = "無法開啟目標：%@";

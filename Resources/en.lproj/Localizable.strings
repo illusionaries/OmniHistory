@@ -23,9 +23,13 @@
 "settings.general.open_mode.new_window" = "New Window";
 "settings.general.tabs_unsupported_hint" = "%@ opens in a new window";
 "settings.general.limits_section" = "Items per Source";
+"settings.general.language" = "Language";
+"settings.general.language.system" = "Follow System";
 "settings.general.total_indexed" = "%d indexed";
 "settings.sources.limitations" = "Current Limitations";
 "settings.sources.not_installed" = "Not Installed";
+"settings.source.empty" = "No indexed items";
+"settings.source.open" = "Open";
 
 "error.source_unavailable" = "%@ is not installed.";
 "error.invalid_target" = "Cannot open target: %@";

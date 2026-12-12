@@ -51,6 +51,7 @@ private struct MenuBarContent: View {
     }()
 
     var body: some View {
+        let _ = coordinator.appLanguage
         Text(statusHeaderText)
 
         if let errorMsg = coordinator.lastErrorMessage {

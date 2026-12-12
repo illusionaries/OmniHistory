@@ -315,6 +315,18 @@ final class OmniHistoryTests: XCTestCase {
         XCTAssertEqual(prefs.terminalOpenMode, .newTab)
         coordinator.setTerminalOpenMode(.newWindow)
         XCTAssertEqual(prefs.terminalOpenMode, .newWindow)
+
+        // Default app language follows system, updates live, and persists
+        XCTAssertEqual(prefs.appLanguage, .system)
+        coordinator.setAppLanguage(.ja)
+        XCTAssertEqual(prefs.appLanguage, .ja)
+        XCTAssertEqual(L10n.currentLanguage, .ja)
+        coordinator.setAppLanguage(.system)
+        XCTAssertEqual(L10n.currentLanguage, .system)
+
+        // Cached entries preserve indexing order for source inspection
+        let cached = coordinator.cachedEntries(forSource: "ghost-agent")
+        XCTAssertEqual(cached.map(\.id), [entry.id])
     }
 
     func testLocalizationFilesParity() throws {

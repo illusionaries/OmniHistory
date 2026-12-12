@@ -5,11 +5,13 @@ public final class PreferencesStore: @unchecked Sendable {
     private let cacheURL: URL
     private let lock = NSLock()
     private var cachedEntriesByID: [String: HistoryEntry] = [:]
+    private var orderedEntryIDsBySource: [String: [String]] = [:]
 
     private static let enabledKeyPrefix = "source.enabled."
     private static let categoryLimitKeyPrefix = "indexing.limit."
     private static let preferredTerminalKey = "terminal.preferredID"
     private static let terminalOpenModeKey = "terminal.openMode"
+    private static let appLanguageKey = "app.language"
 
     public init(
         defaults: UserDefaults = .standard,
@@ -53,6 +55,19 @@ public final class PreferencesStore: @unchecked Sendable {
         }
     }
 
+    public var appLanguage: AppLanguage {
+        get {
+            guard let raw = defaults.string(forKey: Self.appLanguageKey),
+                  let lang = AppLanguage(rawValue: raw) else {
+                return .system
+            }
+            return lang
+        }
+        set {
+            defaults.set(newValue.rawValue, forKey: Self.appLanguageKey)
+        }
+    }
+
     public func itemLimit(for category: SourceCategory) -> Int {
         let key = Self.categoryLimitKeyPrefix + category.rawValue
         let stored = defaults.integer(forKey: key)
@@ -78,9 +93,13 @@ public final class PreferencesStore: @unchecked Sendable {
     public func saveEntries(_ entries: [HistoryEntry], forSource sourceID: String) {
         lock.lock()
         cachedEntriesByID = cachedEntriesByID.filter { $0.value.sourceID != sourceID }
+        var orderedIDs: [String] = []
+        orderedIDs.reserveCapacity(entries.count)
         for entry in entries {
             cachedEntriesByID[entry.id] = entry
+            orderedIDs.append(entry.id)
         }
+        orderedEntryIDsBySource[sourceID] = orderedIDs
         let snapshot = cachedEntriesByID
         lock.unlock()
         persistCacheToDisk(snapshot)
@@ -94,6 +113,22 @@ public final class PreferencesStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return Set(cachedEntriesByID.values.filter { $0.sourceID == sourceID }.map(\.id))
+    }
+
+    public func cachedEntries(forSource sourceID: String) -> [HistoryEntry] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let orderedIDs = orderedEntryIDsBySource[sourceID] {
+            return orderedIDs.compactMap { cachedEntriesByID[$0] }
+        }
+        return cachedEntriesByID.values
+            .filter { $0.sourceID == sourceID }
+            .sorted(by: { lhs, rhs in
+                let lDate = lhs.lastOpened ?? .distantPast
+                let rDate = rhs.lastOpened ?? .distantPast
+                if lDate != rDate { return lDate > rDate }
+                return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+            })
     }
 
     public func updateEntry(_ entry: HistoryEntry) {

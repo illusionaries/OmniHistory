@@ -7,6 +7,7 @@ public final class SyncCoordinator: ObservableObject {
     @Published public private(set) var terminals: [TerminalApp] = []
     @Published public private(set) var preferredTerminalID: String?
     @Published public private(set) var terminalOpenMode: TerminalOpenMode = .newTab
+    @Published public private(set) var appLanguage: AppLanguage = .system
     @Published public private(set) var lastSyncDate: Date?
     @Published public private(set) var isSyncing: Bool = false
     @Published public private(set) var lastErrorMessage: String?
@@ -33,6 +34,8 @@ public final class SyncCoordinator: ObservableObject {
         self.terminalLauncher = terminalLauncher
         self.preferredTerminalID = preferences.preferredTerminalID
         self.terminalOpenMode = preferences.terminalOpenMode
+        self.appLanguage = preferences.appLanguage
+        L10n.setLanguage(preferences.appLanguage)
 
         self.watcher = HistoryWatcher { [weak self] in
             Task { @MainActor [weak self] in
@@ -82,6 +85,28 @@ public final class SyncCoordinator: ObservableObject {
         preferences.terminalOpenMode = mode
         terminalOpenMode = mode
         notifyChanged()
+    }
+
+    public var activeLocale: Locale {
+        if let code = appLanguage.lprojCode {
+            return Locale(identifier: code)
+        }
+        return .autoupdatingCurrent
+    }
+
+    public func setAppLanguage(_ language: AppLanguage) {
+        preferences.appLanguage = language
+        L10n.setLanguage(language)
+        appLanguage = language
+        notifyChanged()
+    }
+
+    public func cachedEntries(forSource sourceID: String) -> [HistoryEntry] {
+        preferences.cachedEntries(forSource: sourceID)
+    }
+
+    public func status(forSource sourceID: String) -> SourceStatus? {
+        statuses.first(where: { $0.id == sourceID })
     }
 
     public func start() {

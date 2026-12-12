@@ -46,6 +46,7 @@ struct SettingsView: View {
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var selection: SettingsSection? = .general
+    @State private var navigationPath = NavigationPath()
 
     private var activeSection: SettingsSection {
         selection ?? .general
@@ -56,25 +57,38 @@ struct SettingsView: View {
             sidebarContent
                 .navigationSplitViewColumnWidth(min: 215, ideal: 230, max: 270)
         } detail: {
-            detailContent
-                .navigationTitle(activeSection.title)
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            coordinator.detectAll(refreshShellPath: true)
-                            Task { await coordinator.syncAll() }
-                        } label: {
-                            Label(
-                                L10n.string("menu.action.refresh", fallback: "Refresh"),
-                                systemImage: "arrow.clockwise"
-                            )
-                        }
-                        .disabled(coordinator.isSyncing)
-                        .help(L10n.string("menu.action.refresh", fallback: "Refresh"))
+            NavigationStack(path: $navigationPath) {
+                detailContent
+                    .navigationTitle(activeSection.title)
+                    .navigationDestination(for: String.self) { sourceID in
+                        SourceEntriesDetailView(
+                            sourceID: sourceID,
+                            coordinator: coordinator,
+                            indexer: indexer
+                        )
                     }
-                }
+                    .toolbar {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button {
+                                coordinator.detectAll(refreshShellPath: true)
+                                Task { await coordinator.syncAll() }
+                            } label: {
+                                Label(
+                                    L10n.string("menu.action.refresh", fallback: "Refresh"),
+                                    systemImage: "arrow.clockwise"
+                                )
+                            }
+                            .disabled(coordinator.isSyncing)
+                            .help(L10n.string("menu.action.refresh", fallback: "Refresh"))
+                        }
+                    }
+            }
         }
         .navigationSplitViewStyle(.balanced)
+        .onChange(of: selection) { _ in
+            navigationPath = NavigationPath()
+        }
+        .environment(\.locale, coordinator.activeLocale)
         .frame(minWidth: 680, idealWidth: 740, minHeight: 460, idealHeight: 520)
     }
 
@@ -252,6 +266,18 @@ private struct GeneralSettingsPane: View {
             }
 
             Section {
+                Picker(
+                    L10n.string("settings.general.language", fallback: "Language"),
+                    selection: Binding(
+                        get: { coordinator.appLanguage },
+                        set: { coordinator.setAppLanguage($0) }
+                    )
+                ) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(language.displayName).tag(language)
+                    }
+                }
+
                 Toggle(
                     L10n.string("menu.action.launch_at_login", fallback: "Launch at Login"),
                     isOn: Binding(
@@ -336,58 +362,25 @@ private struct SourceFormRow: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            if let nsImage = indexer.resolveIconImage(
-                appURL: status.availability.appURL,
-                bundledIconName: status.bundledIconName
-            ) {
-                Image(nsImage: nsImage)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: 26, height: 26)
-                    .opacity(status.availability.canIndex ? 1.0 : 0.45)
-            } else {
-                Image(systemName: status.category.symbolName)
-                    .font(.system(size: 14))
-                    .frame(width: 26, height: 26)
-                    .foregroundStyle(.secondary)
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(status.displayName)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(status.availability.canIndex ? .primary : .secondary)
-
-                    if status.availability.isMissingBinary {
-                        StatusPill(
-                            text: L10n.string("spotlight.missing_binary_badge", fallback: "App/CLI Missing"),
-                            color: .orange
-                        )
-                    }
-                }
-
-                if let subtitle = rowSubtitle {
-                    Text(subtitle)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-            }
-
-            Spacer()
-
             if status.availability.canIndex {
-                if status.isEnabled {
-                    Text("\(status.indexedCount)")
-                        .font(.system(size: 11, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(.quaternary)
-                        .clipShape(Capsule())
+                NavigationLink(value: status.id) {
+                    HStack(spacing: 11) {
+                        rowContent
+                        Spacer()
+                        if status.isEnabled {
+                            Text("\(status.indexedCount)")
+                                .font(.system(size: 11, weight: .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(.quaternary)
+                                .clipShape(Capsule())
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
 
                 Toggle("", isOn: Binding(
                     get: { status.isEnabled },
@@ -396,9 +389,54 @@ private struct SourceFormRow: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
+            } else {
+                rowContent
+                Spacer()
             }
         }
         .padding(.vertical, 1)
+    }
+
+    @ViewBuilder
+    private var rowContent: some View {
+        if let nsImage = indexer.resolveIconImage(
+            appURL: status.availability.appURL,
+            bundledIconName: status.bundledIconName
+        ) {
+            Image(nsImage: nsImage)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 26, height: 26)
+                .opacity(status.availability.canIndex ? 1.0 : 0.45)
+        } else {
+            Image(systemName: status.category.symbolName)
+                .font(.system(size: 14))
+                .frame(width: 26, height: 26)
+                .foregroundStyle(.secondary)
+        }
+
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(status.displayName)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(status.availability.canIndex ? .primary : .secondary)
+
+                if status.availability.isMissingBinary {
+                    StatusPill(
+                        text: L10n.string("spotlight.missing_binary_badge", fallback: "App/CLI Missing"),
+                        color: .orange
+                    )
+                }
+            }
+
+            if let subtitle = rowSubtitle {
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
     }
 
     private var rowSubtitle: String? {
@@ -424,6 +462,128 @@ private struct SourceFormRow: View {
         case .historyOnlyMissingBinary, .unavailable:
             return nil
         }
+    }
+}
+
+// MARK: - Indexed Entries Detail View
+
+private struct SourceEntriesDetailView: View {
+    let sourceID: String
+    @ObservedObject var coordinator: SyncCoordinator
+    let indexer: SpotlightIndexer
+
+    @State private var searchText = ""
+
+    private var status: SourceStatus? {
+        coordinator.status(forSource: sourceID)
+    }
+
+    private var entries: [HistoryEntry] {
+        let all = coordinator.cachedEntries(forSource: sourceID)
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return all }
+        return all.filter {
+            $0.title.localizedCaseInsensitiveContains(trimmed)
+                || $0.subtitle.localizedCaseInsensitiveContains(trimmed)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if entries.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: status?.category.symbolName ?? "tray")
+                        .font(.system(size: 28))
+                        .foregroundStyle(.tertiary)
+                    Text(L10n.string("settings.source.empty", fallback: "No indexed items"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List(entries) { entry in
+                    IndexedEntryRow(
+                        entry: entry,
+                        locale: coordinator.activeLocale,
+                        onOpen: {
+                            _ = coordinator.openEntry(uniqueIdentifier: entry.id)
+                        }
+                    )
+                }
+                .listStyle(.inset(alternatesRowBackgrounds: false))
+            }
+        }
+        .navigationTitle(status?.displayName ?? sourceID)
+        .searchable(text: $searchText)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    coordinator.detectAll(refreshShellPath: true)
+                    Task { await coordinator.syncAll() }
+                } label: {
+                    Label(
+                        L10n.string("menu.action.refresh", fallback: "Refresh"),
+                        systemImage: "arrow.clockwise"
+                    )
+                }
+                .disabled(coordinator.isSyncing)
+                .help(L10n.string("menu.action.refresh", fallback: "Refresh"))
+            }
+        }
+    }
+}
+
+private struct IndexedEntryRow: View {
+    let entry: HistoryEntry
+    let locale: Locale
+    let onOpen: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.title)
+                    .font(.system(size: 13, weight: .medium))
+                    .lineLimit(1)
+
+                if !entry.subtitle.isEmpty {
+                    Text(entry.subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            if let date = entry.lastOpened {
+                Text(relativeDateString(date))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+
+            Button(action: onOpen) {
+                Image(systemName: "arrow.up.forward.app")
+                    .font(.system(size: 12))
+                    .foregroundStyle(isHovered ? .primary : .secondary)
+            }
+            .buttonStyle(.borderless)
+            .help(L10n.string("settings.source.open", fallback: "Open"))
+        }
+        .padding(.vertical, 3)
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .onTapGesture(count: 2, perform: onOpen)
+    }
+
+    private func relativeDateString(_ date: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = locale
+        formatter.unitsStyle = .abbreviated
+        return formatter.localizedString(for: date, relativeTo: Date())
     }
 }
 
