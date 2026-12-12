@@ -336,7 +336,7 @@ final class OmniHistoryTests: XCTestCase {
             .deletingLastPathComponent()
             .appendingPathComponent("Resources", isDirectory: true)
 
-        let locales = ["en", "zh-Hans", "zh-Hant", "ja"]
+        let locales = ["en", "zh-Hans", "zh-Hant", "ja", "en-gpt", "zh-gpt"]
         var keySets: [String: Set<String>] = [:]
 
         for locale in locales {

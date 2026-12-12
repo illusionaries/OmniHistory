@@ -6,6 +6,8 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
     case zhHans = "zh-Hans"
     case zhHant = "zh-Hant"
     case ja
+    case enGPT = "en-gpt"
+    case zhGPT = "zh-gpt"
 
     public var id: String { rawValue }
 
@@ -14,8 +16,23 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .system:
             return nil
-        case .en, .zhHans, .zhHant, .ja:
+        case .en, .zhHans, .zhHant, .ja, .enGPT, .zhGPT:
             return rawValue
+        }
+    }
+
+    public var foundationLocaleIdentifier: String? {
+        switch self {
+        case .system:
+            return nil
+        case .en, .enGPT:
+            return "en"
+        case .zhHans, .zhGPT:
+            return "zh-Hans"
+        case .zhHant:
+            return "zh-Hant"
+        case .ja:
+            return "ja"
         }
     }
 
@@ -31,6 +48,10 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
             return "繁體中文"
         case .ja:
             return "日本語"
+        case .enGPT:
+            return "English (GPT)"
+        case .zhGPT:
+            return "中文 (GPT)"
         }
     }
 }
@@ -60,7 +81,7 @@ public enum L10n {
     public static func format(_ key: String, fallback: String? = nil, bundle: Bundle = .main, _ args: CVarArg...) -> String {
         let formatString = string(key, fallback: fallback, bundle: bundle)
         let locale: Locale
-        if let code = currentLanguage.lprojCode {
+        if let code = currentLanguage.foundationLocaleIdentifier {
             locale = Locale(identifier: code)
         } else {
             locale = .current

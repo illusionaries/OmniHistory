@@ -88,7 +88,7 @@ public final class SyncCoordinator: ObservableObject {
     }
 
     public var activeLocale: Locale {
-        if let code = appLanguage.lprojCode {
+        if let code = appLanguage.foundationLocaleIdentifier {
             return Locale(identifier: code)
         }
         return .autoupdatingCurrent

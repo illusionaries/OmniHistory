@@ -31,6 +31,18 @@
 "settings.source.empty" = "暂无索引记录";
 "settings.source.open" = "打开";
 
+"note.general.subtitle" = "";
+"note.general.terminal_footer" = "";
+"note.general.limits_footer" = "";
+"note.general.app_footer" = "";
+"note.category.editor.subtitle" = "";
+"note.category.agent.subtitle" = "";
+"note.category.ssh.subtitle" = "";
+"note.sources.active_footer" = "";
+"note.sources.limitations_footer" = "";
+"note.sources.not_installed_footer" = "";
+"note.source.detail_subtitle" = "";
+
 "error.source_unavailable" = "未安装 %@。";
 "error.invalid_target" = "无法打开目标：%@";
 "error.launch_failed" = "启动失败：%@";

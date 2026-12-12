@@ -1,0 +1,48 @@
+"category.editors" = "Editors";
+"category.coding_agents" = "Coding Agents";
+"category.ssh_hosts" = "SSH Hosts";
+
+"spotlight.missing_binary_badge" = "Unverified Binary";
+"limitation.resume_not_supported" = "Direct session resume is not currently supported; this reflects present constraints rather than permanent impossibility";
+
+"menu.status.syncing" = "Attempting to sync; completeness not guaranteed...";
+"menu.status.indexed" = "Roughly %d indexed as of %@, subject to change";
+"menu.status.ready" = "Appears ready based on available information";
+"menu.category.summary" = "%@: roughly %d";
+"menu.action.refresh" = "Attempt to Refresh";
+"menu.action.settings" = "Open Preferences...";
+"menu.action.launch_at_login" = "Launch at Login";
+"menu.action.quit" = "End This Session, Not Permanently";
+
+"settings.window.title" = "OmniHistory Settings";
+"settings.tab.general" = "General";
+"settings.sidebar.syncing" = "Syncing, tentatively...";
+"settings.general.terminal" = "Preferred Terminal";
+"settings.general.open_mode" = "Open In";
+"settings.general.open_mode.new_tab" = "New Tab";
+"settings.general.open_mode.new_window" = "New Window";
+"settings.general.tabs_unsupported_hint" = "Based on currently available information, %@ generally opens in a new window, though this does not preclude future changes.";
+"settings.general.limits_section" = "Per-Source Reference Thresholds";
+"settings.general.language" = "Language";
+"settings.general.language.system" = "Defer to System";
+"settings.general.total_indexed" = "Roughly %d indexed";
+"settings.sources.limitations" = "Current Boundaries";
+"settings.sources.not_installed" = "Not Detected";
+"settings.source.empty" = "No entries were observed. However, the absence of observed entries is insufficient to conclude that no history exists.";
+"settings.source.open" = "Attempt to Open";
+
+"note.general.subtitle" = "These preferences reflect tendencies within the current context, not binding commitments.";
+"note.general.terminal_footer" = "Selecting a terminal does not imply disapproval of other terminals. Choosing New Tab does not guarantee every launch will open in a tab, as actual behavior depends on the terminal's runtime state.";
+"note.general.limits_footer" = "A higher threshold does not necessarily indicate better recall, nor does a lower number imply that relevant history is absent. Quantity and utility belong to separate analytical dimensions.";
+"note.general.app_footer" = "Enabling Launch at Login expresses an intent to start with macOS, though intent alone cannot guarantee successful execution under all conditions. Furthermore, the presence of cautious phrasing here does not prove defensive intent.";
+"note.category.editor.subtitle" = "Listing an editor does not imply it is optimal for your workflow, nor does recency establish ongoing value.";
+"note.category.agent.subtitle" = "Retaining conversation history does not imply prior outputs remain accurate. The ability to resume a session should be distinguished from the advisability of doing so.";
+"note.category.ssh.subtitle" = "Parsing a host from your configuration does not confirm reachability, nor does it establish that authentication will succeed.";
+"note.sources.active_footer" = "Enabling a source permits indexing, but does not guarantee that its entries will rank prominently in Spotlight.";
+"note.sources.limitations_footer" = "This is not a critique of the tools themselves, but a necessary distinction between current integration scope and intrinsic capability.";
+"note.sources.not_installed_footer" = "Failure to detect these applications in standard locations does not prove they are absent, nor does it rule out custom installation paths.";
+"note.source.detail_subtitle" = "Reflects local records observed during the latest scan and may not strictly match instantaneous disk state.";
+
+"error.source_unavailable" = "Available evidence is currently insufficient to confirm %@ is installed, though this does not constitute a definitive denial of its existence.";
+"error.invalid_target" = "Within the current context, the openability of %@ cannot be conclusively verified without further analysis.";
+"error.launch_failed" = "This launch attempt did not produce the anticipated outcome: %@. However, a single observation is insufficient to draw general conclusions.";

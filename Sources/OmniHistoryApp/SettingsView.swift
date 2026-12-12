@@ -21,6 +21,17 @@ private enum SettingsSection: Hashable, Identifiable {
         }
     }
 
+    var optionalSubtitle: String? {
+        let key: String
+        switch self {
+        case .general: key = "note.general.subtitle"
+        case .category(.editor): key = "note.category.editor.subtitle"
+        case .category(.codingAgent): key = "note.category.agent.subtitle"
+        case .category(.sshHost): key = "note.category.ssh.subtitle"
+        }
+        return optionalL10n(key)
+    }
+
     var iconName: String {
         switch self {
         case .general: return "gearshape.fill"
@@ -60,6 +71,7 @@ struct SettingsView: View {
             NavigationStack(path: $navigationPath) {
                 detailContent
                     .navigationTitle(activeSection.title)
+                    .optionalNavigationSubtitle(activeSection.optionalSubtitle)
                     .navigationDestination(for: String.self) { sourceID in
                         SourceEntriesDetailView(
                             sourceID: sourceID,
@@ -241,10 +253,12 @@ private struct GeneralSettingsPane: View {
                         fallback: "%@ opens in a new window",
                         coordinator.activeTerminal.displayName
                     ))
+                } else if let note = optionalL10n("note.general.terminal_footer") {
+                    Text(note)
                 }
             }
 
-            Section(L10n.string("settings.general.limits_section", fallback: "Items per Source")) {
+            Section {
                 ForEach(SourceCategory.allCases) { category in
                     Stepper(
                         value: Binding(
@@ -262,6 +276,12 @@ private struct GeneralSettingsPane: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                }
+            } header: {
+                Text(L10n.string("settings.general.limits_section", fallback: "Items per Source"))
+            } footer: {
+                if let note = optionalL10n("note.general.limits_footer") {
+                    Text(note)
                 }
             }
 
@@ -288,6 +308,10 @@ private struct GeneralSettingsPane: View {
                         }
                     )
                 )
+            } footer: {
+                if let note = optionalL10n("note.general.app_footer") {
+                    Text(note)
+                }
             }
         }
         .formStyle(.grouped)
@@ -332,21 +356,37 @@ private struct CategorySourcesPane: View {
                     ForEach(active) { status in
                         SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
                     }
+                } footer: {
+                    if let note = optionalL10n("note.sources.active_footer") {
+                        Text(note)
+                    }
                 }
             }
 
             if !limited.isEmpty {
-                Section(L10n.string("settings.sources.limitations", fallback: "Current Limitations")) {
+                Section {
                     ForEach(limited) { status in
                         SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
+                    }
+                } header: {
+                    Text(L10n.string("settings.sources.limitations", fallback: "Current Limitations"))
+                } footer: {
+                    if let note = optionalL10n("note.sources.limitations_footer") {
+                        Text(note)
                     }
                 }
             }
 
             if !missing.isEmpty {
-                Section(L10n.string("settings.sources.not_installed", fallback: "Not Installed")) {
+                Section {
                     ForEach(missing) { status in
                         SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
+                    }
+                } header: {
+                    Text(L10n.string("settings.sources.not_installed", fallback: "Not Installed"))
+                } footer: {
+                    if let note = optionalL10n("note.sources.not_installed_footer") {
+                        Text(note)
                     }
                 }
             }
@@ -433,8 +473,8 @@ private struct SourceFormRow: View {
                 Text(subtitle)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                    .lineLimit(status.availability.isDisabledByLimitation ? 2 : 1)
+                    .truncationMode(status.availability.isDisabledByLimitation ? .tail : .middle)
             }
         }
     }
@@ -514,6 +554,7 @@ private struct SourceEntriesDetailView: View {
             }
         }
         .navigationTitle(status?.displayName ?? sourceID)
+        .optionalNavigationSubtitle(optionalL10n("note.source.detail_subtitle"))
         .searchable(text: $searchText)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -599,5 +640,16 @@ private struct StatusPill: View {
             .background(color.opacity(0.15))
             .foregroundStyle(color)
             .clipShape(Capsule())
+    }
+}
+
+private func optionalL10n(_ key: String) -> String? {
+    let value = L10n.string(key, fallback: "")
+    return value.isEmpty ? nil : value
+}
+
+private extension View {
+    func optionalNavigationSubtitle(_ subtitle: String?) -> some View {
+        self.navigationSubtitle(subtitle ?? "")
     }
 }

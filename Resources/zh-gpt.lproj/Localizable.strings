@@ -1,0 +1,48 @@
+"category.editors" = "编辑器";
+"category.coding_agents" = "编程智能体";
+"category.ssh_hosts" = "SSH 主机";
+
+"spotlight.missing_binary_badge" = "暂未证实存在";
+"limitation.resume_not_supported" = "目前暂不支持直接恢复会话，但这属于现阶段条件所致，并不意味着未来绝无可能";
+
+"menu.status.syncing" = "正在尝试同步，结果尚有待观察...";
+"menu.status.indexed" = "暂计已索引 %d 条 · %@，具体以实际情况为准";
+"menu.status.ready" = "就目前而言似乎已准备就绪";
+"menu.category.summary" = "%@：大致为 %d 条";
+"menu.action.refresh" = "尝试刷新索引";
+"menu.action.settings" = "打开偏好设置...";
+"menu.action.launch_at_login" = "开机自动启动";
+"menu.action.quit" = "结束本次运行，但并非永别";
+
+"settings.window.title" = "OmniHistory 设置";
+"settings.tab.general" = "通用";
+"settings.sidebar.syncing" = "正在同步，尚无定论";
+"settings.general.terminal" = "首选终端";
+"settings.general.open_mode" = "打开方式";
+"settings.general.open_mode.new_tab" = "新标签页";
+"settings.general.open_mode.new_window" = "新窗口";
+"settings.general.tabs_unsupported_hint" = "就目前能够获得的信息而言，%@ 原则上更倾向于以新窗口形式呈现，但这不构成对其后续行为的定性判断。";
+"settings.general.limits_section" = "各来源参考上限";
+"settings.general.language" = "语言";
+"settings.general.language.system" = "暂且参考系统设定";
+"settings.general.total_indexed" = "暂计 %d 条，仅供参考";
+"settings.sources.limitations" = "阶段性边界";
+"settings.sources.not_installed" = "暂未检测到";
+"settings.source.empty" = "暂未发现可供展示的条目。不过，尚未发现并不足以证明相关历史一定不存在。";
+"settings.source.open" = "尝试打开";
+
+"note.general.subtitle" = "此处配置反映的是当前语境下的偏好倾向，并不构成对系统后续行为的绝对承诺。";
+"note.general.terminal_footer" = "选择某一终端并不代表否定其他终端的合理性。即便选择在新标签页打开，也不必然意味着每次调用都会以标签页形式呈现，具体表现仍需结合终端当前状态综合判断。";
+"note.general.limits_footer" = "上限数值的高低并不足以直接说明索引质量或使用效率。较多条目不代表更易检索，较少条目也不等于信息必然缺失。";
+"note.general.app_footer" = "开启登录启动表达的是允许应用随系统启动的意愿，但意愿本身并不等同于启动行为在所有环境下都必然成功。此外，当前表达风格呈现防御性特征，并不代表本应用具有防御意图。";
+"note.category.editor.subtitle" = "列出某款编辑器并不意味着它一定适合你的工作流，出现近期项目也不能单独证明其当前仍具开发价值。";
+"note.category.agent.subtitle" = "保留对话记录并不代表其中的历史输出在当前仍然准确；能够恢复会话，也不等于应当继续该会话。";
+"note.category.ssh.subtitle" = "从配置文件中读取到某一主机，并不意味着该主机目前处于可达状态，更不能等同于你此刻具备相应权限。";
+"note.sources.active_footer" = "开启索引仅代表允许该来源参与检索，并不构成对其条目在 Spotlight 中必然排在前列的保证。";
+"note.sources.limitations_footer" = "这不是对相关工具能力的否定，而是对当前集成范围与工具本身价值之间差异的必要区分。";
+"note.sources.not_installed_footer" = "未在本机常规路径下检测到上述软件，并不等于它们绝对不存在，也不排除你将其安装于非标准位置的可能性。";
+"note.source.detail_subtitle" = "反映的是最近一次扫描时可观测到的本地记录，并不必然与磁盘上的瞬时状态完全同步。";
+
+"error.source_unavailable" = "现有信息尚不足以证明 %@ 已被安装，但这并不构成对其存在性的最终否定。";
+"error.invalid_target" = "在当前语境下暂无法确认 %@ 的可打开性，具体原因仍需结合多层面因素分别讨论。";
+"error.launch_failed" = "此次启动未能达成预期结果：%@。但单次失败尚不足以得出普遍性结论。";

@@ -31,6 +31,18 @@
 "settings.source.empty" = "No indexed items";
 "settings.source.open" = "Open";
 
+"note.general.subtitle" = "";
+"note.general.terminal_footer" = "";
+"note.general.limits_footer" = "";
+"note.general.app_footer" = "";
+"note.category.editor.subtitle" = "";
+"note.category.agent.subtitle" = "";
+"note.category.ssh.subtitle" = "";
+"note.sources.active_footer" = "";
+"note.sources.limitations_footer" = "";
+"note.sources.not_installed_footer" = "";
+"note.source.detail_subtitle" = "";
+
 "error.source_unavailable" = "%@ is not installed.";
 "error.invalid_target" = "Cannot open target: %@";
 "error.launch_failed" = "Failed to launch: %@";
