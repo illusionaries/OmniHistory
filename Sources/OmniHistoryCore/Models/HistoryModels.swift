@@ -179,7 +179,7 @@ public enum TerminalOpenMode: String, Codable, Sendable, CaseIterable, Identifia
     public var localizedTitle: String {
         switch self {
         case .newTab:
-            return L10n.string("settings.general.open_mode.new_tab", fallback: "New Tab (when supported)")
+            return L10n.string("settings.general.open_mode.new_tab", fallback: "New Tab")
         case .newWindow:
             return L10n.string("settings.general.open_mode.new_window", fallback: "New Window")
         }

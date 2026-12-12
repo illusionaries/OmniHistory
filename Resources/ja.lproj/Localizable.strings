@@ -3,15 +3,13 @@
 "category.ssh_hosts" = "SSH ホスト";
 
 "spotlight.missing_binary_badge" = "App/CLI 未検出";
-"limitation.resume_not_supported" = "現在の制限: セッション再開は未対応です";
+"limitation.resume_not_supported" = "セッション再開は未対応";
 
-"menu.tooltip" = "OmniHistory — Spotlight 統合履歴インデクサー";
-"menu.status.syncing" = "OmniHistory • インデックスを同期中...";
-"menu.status.indexed" = "OmniHistory • %d 件を登録済み (%@)";
-"menu.status.ready" = "OmniHistory • 準備完了";
-"menu.category.summary" = "%@: %d 件（%d ソース）";
-"menu.action.refresh" = "今すぐインデックスを更新";
-"menu.action.redetect" = "ソースを再検出";
+"menu.status.syncing" = "同期中...";
+"menu.status.indexed" = "%d 件登録済み · %@";
+"menu.status.ready" = "準備完了";
+"menu.category.summary" = "%@: %d";
+"menu.action.refresh" = "更新";
 "menu.action.settings" = "設定...";
 "menu.action.launch_at_login" = "ログイン時に自動起動";
 "menu.action.quit" = "OmniHistory を終了";
@@ -19,28 +17,15 @@
 "settings.window.title" = "OmniHistory 設定";
 "settings.tab.general" = "一般";
 "settings.sidebar.syncing" = "同期中...";
-"settings.general.subtitle" = "ターミナル起動方式、登録件数上限、起動オプション。";
-"settings.category.editor.subtitle" = "インストール済みエディタの最近のワークスペースとプロジェクト。";
-"settings.category.agent.subtitle" = "AI エージェントの最近のセッションを Spotlight から再開。";
-"settings.category.ssh.subtitle" = "~/.ssh/config の SSH ホストにすぐ接続できます。";
-"settings.general.terminal_section" = "CLI / SSH 起動";
-"settings.general.preferred_terminal" = "優先ターミナル";
+"settings.general.terminal" = "ターミナル";
 "settings.general.open_mode" = "開き方";
-"settings.general.open_mode.new_tab" = "新しいタブ（対応時）";
-"settings.general.open_mode.new_tab_short" = "新しいタブ";
+"settings.general.open_mode.new_tab" = "新しいタブ";
 "settings.general.open_mode.new_window" = "新しいウィンドウ";
 "settings.general.tabs_unsupported_hint" = "%@ は新しいウィンドウで開きます";
-"settings.general.limits_section" = "ソースごとの最大登録件数";
-"settings.general.app_section" = "アプリケーション";
-"settings.general.total_indexed" = "%d 件を登録済み";
-"settings.sources.detected" = "検出済み";
+"settings.general.limits_section" = "ソースごとの登録上限";
+"settings.general.total_indexed" = "%d 件登録済み";
 "settings.sources.limitations" = "現在の制限";
 "settings.sources.not_installed" = "未インストール";
-"settings.source.unavailable" = "未インストール";
-"settings.source.limitation_badge" = "現在の制限";
-"settings.source.ready" = "準備完了";
-"settings.source.history_only" = "ローカル履歴はありますが、PATH 内に App/CLI が見つかりません";
-"settings.source.not_detected" = "この Mac では未検出";
 
 "error.source_unavailable" = "%@ はインストールされていません。";
 "error.invalid_target" = "対象を開けません: %@";

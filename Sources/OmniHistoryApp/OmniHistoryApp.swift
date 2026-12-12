@@ -60,31 +60,21 @@ private struct MenuBarContent: View {
         Divider()
 
         ForEach(SourceCategory.allCases) { category in
-            let count = coordinator.indexedCount(for: category)
-            let activeSources = coordinator.statuses(for: category)
-                .filter { $0.availability.canIndex && $0.isEnabled }
-                .count
             Text(L10n.format(
                 "menu.category.summary",
-                fallback: "%@: %d items (%d sources)",
+                fallback: "%@: %d",
                 category.localizedTitle,
-                count,
-                activeSources
+                coordinator.indexedCount(for: category)
             ))
         }
 
         Divider()
 
-        Button(L10n.string("menu.action.refresh", fallback: "Refresh Index Now")) {
-            Task { await coordinator.syncAll() }
-        }
-        .keyboardShortcut("r")
-        .disabled(coordinator.isSyncing)
-
-        Button(L10n.string("menu.action.redetect", fallback: "Re-detect Sources")) {
+        Button(L10n.string("menu.action.refresh", fallback: "Refresh")) {
             coordinator.detectAll(refreshShellPath: true)
             Task { await coordinator.syncAll() }
         }
+        .keyboardShortcut("r")
         .disabled(coordinator.isSyncing)
 
         Button(L10n.string("menu.action.settings", fallback: "Settings...")) {
@@ -103,17 +93,17 @@ private struct MenuBarContent: View {
 
     private var statusHeaderText: String {
         if coordinator.isSyncing {
-            return L10n.string("menu.status.syncing", fallback: "OmniHistory • Syncing index...")
+            return L10n.string("menu.status.syncing", fallback: "Syncing...")
         }
         if let lastSync = coordinator.lastSyncDate {
             let timeStr = Self.timeFormatter.string(from: lastSync)
             return L10n.format(
                 "menu.status.indexed",
-                fallback: "OmniHistory • %d items indexed (%@)",
+                fallback: "%d indexed · %@",
                 coordinator.totalIndexedCount,
                 timeStr
             )
         }
-        return L10n.string("menu.status.ready", fallback: "OmniHistory • Ready")
+        return L10n.string("menu.status.ready", fallback: "Ready")
     }
 }

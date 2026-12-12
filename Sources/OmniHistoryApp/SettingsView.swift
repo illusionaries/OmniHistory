@@ -21,19 +21,6 @@ private enum SettingsSection: Hashable, Identifiable {
         }
     }
 
-    var subtitle: String {
-        switch self {
-        case .general:
-            return L10n.string("settings.general.subtitle", fallback: "Terminal launch behavior, indexing limits, and startup preferences.")
-        case .category(.editor):
-            return L10n.string("settings.category.editor.subtitle", fallback: "Recent workspaces and projects from installed code editors.")
-        case .category(.codingAgent):
-            return L10n.string("settings.category.agent.subtitle", fallback: "Recent conversations from AI coding agents, resumable from Spotlight.")
-        case .category(.sshHost):
-            return L10n.string("settings.category.ssh.subtitle", fallback: "SSH hosts parsed from ~/.ssh/config to connect instantly.")
-        }
-    }
-
     var iconName: String {
         switch self {
         case .general: return "gearshape.fill"
@@ -67,24 +54,23 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             sidebarContent
-                .modifier(HideSidebarToggleModifier())
-                .navigationSplitViewColumnWidth(min: 215, ideal: 235, max: 270)
+                .navigationSplitViewColumnWidth(min: 215, ideal: 230, max: 270)
         } detail: {
             detailContent
                 .navigationTitle(activeSection.title)
-                .navigationSubtitle(activeSection.subtitle)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
+                            coordinator.detectAll(refreshShellPath: true)
                             Task { await coordinator.syncAll() }
                         } label: {
                             Label(
-                                L10n.string("menu.action.refresh", fallback: "Refresh Index Now"),
+                                L10n.string("menu.action.refresh", fallback: "Refresh"),
                                 systemImage: "arrow.clockwise"
                             )
                         }
                         .disabled(coordinator.isSyncing)
-                        .help(L10n.string("menu.action.refresh", fallback: "Refresh Index Now"))
+                        .help(L10n.string("menu.action.refresh", fallback: "Refresh"))
                     }
                 }
         }
@@ -92,7 +78,7 @@ struct SettingsView: View {
         .frame(minWidth: 680, idealWidth: 740, minHeight: 460, idealHeight: 520)
     }
 
-    // MARK: - Native Liquid Glass Sidebar
+    // MARK: - Sidebar
 
     private var sidebarContent: some View {
         List(selection: $selection) {
@@ -135,7 +121,7 @@ struct SettingsView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 } else {
-                    Text(L10n.format("settings.general.total_indexed", fallback: "%d items indexed", coordinator.totalIndexedCount))
+                    Text(L10n.format("settings.general.total_indexed", fallback: "%d indexed", coordinator.totalIndexedCount))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -199,17 +185,7 @@ struct SettingsView: View {
     }
 }
 
-private struct HideSidebarToggleModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(macOS 14.0, *) {
-            content.toolbar(removing: .sidebarToggle)
-        } else {
-            content
-        }
-    }
-}
-
-// MARK: - General Pane (Native macOS Grouped Form)
+// MARK: - General Pane
 
 private struct GeneralSettingsPane: View {
     @ObservedObject var coordinator: SyncCoordinator
@@ -217,9 +193,9 @@ private struct GeneralSettingsPane: View {
 
     var body: some View {
         Form {
-            Section(L10n.string("settings.general.terminal_section", fallback: "CLI & SSH Launch")) {
+            Section {
                 Picker(
-                    L10n.string("settings.general.preferred_terminal", fallback: "Preferred Terminal"),
+                    L10n.string("settings.general.terminal", fallback: "Terminal"),
                     selection: Binding(
                         get: { coordinator.activeTerminal.id },
                         set: { coordinator.setPreferredTerminal(id: $0) }
@@ -231,32 +207,30 @@ private struct GeneralSettingsPane: View {
                 }
 
                 Picker(
-                    L10n.string("settings.general.open_mode", fallback: "Open Sessions In"),
+                    L10n.string("settings.general.open_mode", fallback: "Open In"),
                     selection: Binding(
                         get: { coordinator.terminalOpenMode },
                         set: { coordinator.setTerminalOpenMode($0) }
                     )
                 ) {
-                    Text(L10n.string("settings.general.open_mode.new_tab_short", fallback: "New Tab"))
+                    Text(L10n.string("settings.general.open_mode.new_tab", fallback: "New Tab"))
                         .tag(TerminalOpenMode.newTab)
                     Text(L10n.string("settings.general.open_mode.new_window", fallback: "New Window"))
                         .tag(TerminalOpenMode.newWindow)
                 }
                 .pickerStyle(.segmented)
                 .disabled(!coordinator.activeTerminal.supportsTabs)
-
+            } footer: {
                 if !coordinator.activeTerminal.supportsTabs {
                     Text(L10n.format(
                         "settings.general.tabs_unsupported_hint",
                         fallback: "%@ opens in a new window",
                         coordinator.activeTerminal.displayName
                     ))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 }
             }
 
-            Section(L10n.string("settings.general.limits_section", fallback: "Max Indexed Items per Source")) {
+            Section(L10n.string("settings.general.limits_section", fallback: "Items per Source")) {
                 ForEach(SourceCategory.allCases) { category in
                     Stepper(
                         value: Binding(
@@ -277,7 +251,7 @@ private struct GeneralSettingsPane: View {
                 }
             }
 
-            Section(L10n.string("settings.general.app_section", fallback: "Application")) {
+            Section {
                 Toggle(
                     L10n.string("menu.action.launch_at_login", fallback: "Launch at Login"),
                     isOn: Binding(
@@ -288,20 +262,6 @@ private struct GeneralSettingsPane: View {
                         }
                     )
                 )
-
-                HStack {
-                    Button(L10n.string("menu.action.redetect", fallback: "Re-detect Sources")) {
-                        coordinator.detectAll(refreshShellPath: true)
-                        Task { await coordinator.syncAll() }
-                    }
-                    .disabled(coordinator.isSyncing)
-
-                    Spacer()
-
-                    if coordinator.isSyncing {
-                        ProgressView().controlSize(.small)
-                    }
-                }
             }
         }
         .formStyle(.grouped)
@@ -327,7 +287,7 @@ private struct GeneralSettingsPane: View {
     }
 }
 
-// MARK: - Category Sources Pane (Native macOS Grouped Form)
+// MARK: - Category Sources Pane
 
 private struct CategorySourcesPane: View {
     let category: SourceCategory
@@ -342,7 +302,7 @@ private struct CategorySourcesPane: View {
 
         Form {
             if !active.isEmpty {
-                Section(L10n.string("settings.sources.detected", fallback: "Detected")) {
+                Section {
                     ForEach(active) { status in
                         SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
                     }
@@ -383,12 +343,12 @@ private struct SourceFormRow: View {
                 Image(nsImage: nsImage)
                     .resizable()
                     .interpolation(.high)
-                    .frame(width: 28, height: 28)
-                    .opacity(status.availability.canIndex ? 1.0 : 0.48)
+                    .frame(width: 26, height: 26)
+                    .opacity(status.availability.canIndex ? 1.0 : 0.45)
             } else {
                 Image(systemName: status.category.symbolName)
-                    .font(.system(size: 15))
-                    .frame(width: 28, height: 28)
+                    .font(.system(size: 14))
+                    .frame(width: 26, height: 26)
                     .foregroundStyle(.secondary)
             }
 
@@ -403,19 +363,16 @@ private struct SourceFormRow: View {
                             text: L10n.string("spotlight.missing_binary_badge", fallback: "App/CLI Missing"),
                             color: .orange
                         )
-                    } else if status.availability.isDisabledByLimitation {
-                        StatusPill(
-                            text: L10n.string("settings.source.limitation_badge", fallback: "Current Limitation"),
-                            color: .secondary
-                        )
                     }
                 }
 
-                Text(statusSubtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                if let subtitle = rowSubtitle {
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
             }
 
             Spacer()
@@ -439,43 +396,33 @@ private struct SourceFormRow: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
-            } else if status.availability.isDisabledByLimitation {
-                Toggle("", isOn: .constant(false))
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-                    .disabled(true)
-            } else {
-                Text(L10n.string("settings.source.unavailable", fallback: "Not Installed"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 1)
     }
 
-    private var statusSubtitle: String {
+    private var rowSubtitle: String? {
         switch status.availability.state {
         case .available:
-            if let appURL = status.availability.appURL {
-                return PathUtilities.abbreviateHome(appURL.path)
+            switch status.category {
+            case .codingAgent:
+                if let cli = status.availability.cliExecutablePath {
+                    return PathUtilities.abbreviateHome(cli)
+                }
+                if let appURL = status.availability.appURL {
+                    return PathUtilities.abbreviateHome(appURL.path)
+                }
+                return nil
+            case .sshHost:
+                return "~/.ssh/config"
+            case .editor:
+                return nil
             }
-            if let cli = status.availability.cliExecutablePath {
-                return PathUtilities.abbreviateHome(cli)
-            }
-            return L10n.string("settings.source.ready", fallback: "Ready")
-        case .historyOnlyMissingBinary:
-            return L10n.string(
-                "settings.source.history_only",
-                fallback: "Local history found, but App/CLI was not found in PATH"
-            )
         case .unsupportedLimitation:
-            if let key = status.availability.limitationReasonKey {
-                return L10n.string(key, fallback: "Current limitation: session resume is not supported yet")
-            }
-            return L10n.string("limitation.resume_not_supported", fallback: "Current limitation: session resume is not supported yet")
-        case .unavailable:
-            return L10n.string("settings.source.not_detected", fallback: "Not detected on this Mac")
+            let key = status.availability.limitationReasonKey ?? "limitation.resume_not_supported"
+            return L10n.string(key, fallback: "Session resume not supported")
+        case .historyOnlyMissingBinary, .unavailable:
+            return nil
         }
     }
 }
