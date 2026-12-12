@@ -38,7 +38,7 @@ jobs:
             VERSION_ARG="--version ${GITHUB_REF_NAME}"
           fi
           ./scripts/build-app.sh --universal ${VERSION_ARG}
-          lipo -info dist/WorkspaceSpotlight.app/Contents/MacOS/WorkspaceSpotlight
+          lipo -info dist/OmniHistory.app/Contents/MacOS/OmniHistory
 
       - name: Package zip & checksum
         run: |
@@ -47,15 +47,15 @@ jobs:
           if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then
             TAG_NAME="${GITHUB_SHA::7}"
           fi
-          ZIP_NAME="WorkspaceSpotlight-${TAG_NAME}-macos-universal.zip"
-          ditto -c -k --sequesterRsrc --keepParent dist/WorkspaceSpotlight.app "release-assets/${ZIP_NAME}"
+          ZIP_NAME="OmniHistory-${TAG_NAME}-macos-universal.zip"
+          ditto -c -k --sequesterRsrc --keepParent dist/OmniHistory.app "release-assets/${ZIP_NAME}"
           (cd release-assets && shasum -a 256 "${ZIP_NAME}" > checksums.txt)
           ls -lh release-assets
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WorkspaceSpotlight-macos-universal
+          name: OmniHistory-macos-universal
           path: release-assets/*
 
       - name: Publish GitHub Release
@@ -68,6 +68,6 @@ jobs:
             gh release upload "${TAG}" release-assets/* --clobber
           else
             gh release create "${TAG}" release-assets/* \
-              --title "WorkspaceSpotlight ${TAG}" \
+              --title "OmniHistory ${TAG}" \
               --generate-notes
           fi

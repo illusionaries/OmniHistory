@@ -1,17 +1,35 @@
-"menu.tooltip" = "WorkspaceSpotlight — Spotlight 編輯器工作區索引";
-"menu.status.syncing" = "WorkspaceSpotlight • 正在同步索引...";
-"menu.status.indexed" = "WorkspaceSpotlight • 已索引 %d 個工作區 (%@)";
-"menu.status.ready" = "WorkspaceSpotlight • 準備就緒";
-"menu.section.editors" = "編輯器索引開關";
-"menu.editors.none" = "未偵測到支援的編輯器";
-"menu.editor.paused_suffix" = "（已暫停）";
-"menu.editor.not_installed" = "%@（未安裝）";
-"menu.editor.more_not_installed" = "其他未安裝編輯器 (%d)";
-"menu.action.refresh" = "立即重新整理索引";
-"menu.action.redetect" = "重新偵測已安裝編輯器";
-"menu.action.launch_at_login" = "登入時自動啟動";
-"menu.action.quit" = "結束 WorkspaceSpotlight";
+"category.editors" = "編輯器";
+"category.coding_agents" = "程式設計代理";
+"category.ssh_hosts" = "SSH 主機";
 
-"error.editor_not_installed" = "尚未安裝 %@。";
-"error.invalid_target" = "無法開啟工作區目標：%@";
-"error.launch_failed" = "啟動編輯器失敗：%@";
+"spotlight.missing_binary_badge" = "缺少 App/CLI";
+
+"menu.tooltip" = "OmniHistory — 通用 Spotlight 歷史記錄索引";
+"menu.status.syncing" = "OmniHistory • 正在同步索引...";
+"menu.status.indexed" = "OmniHistory • 已索引 %d 筆記錄 (%@)";
+"menu.status.ready" = "OmniHistory • 準備就緒";
+"menu.category.summary" = "%@：%d 筆（%d 個來源）";
+"menu.action.refresh" = "立即重新整理索引";
+"menu.action.redetect" = "重新偵測來源";
+"menu.action.settings" = "設定...";
+"menu.action.launch_at_login" = "登入時自動啟動";
+"menu.action.quit" = "結束 OmniHistory";
+
+"settings.window.title" = "OmniHistory 設定";
+"settings.tab.general" = "一般";
+"settings.general.terminal_section" = "CLI 與 SSH 啟動";
+"settings.general.preferred_terminal" = "偏好終端機";
+"settings.general.terminal_help" = "從 Spotlight 恢復 CLI 代理工作階段或連線 SSH 主機時使用。";
+"settings.general.limits_section" = "每個來源最大索引筆數";
+"settings.general.app_section" = "應用程式";
+"settings.general.total_indexed" = "共索引 %d 筆記錄";
+"settings.sources.detected" = "已偵測到";
+"settings.sources.not_installed" = "未安裝";
+"settings.source.unavailable" = "未安裝";
+"settings.source.ready" = "就緒";
+"settings.source.history_only" = "找到本機歷史記錄，但在 PATH 中找不到對應 App/CLI";
+"settings.source.not_detected" = "此 Mac 上未偵測到";
+
+"error.source_unavailable" = "尚未安裝 %@。";
+"error.invalid_target" = "無法開啟目標：%@";
+"error.launch_failed" = "啟動失敗：%@";

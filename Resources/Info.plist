@@ -12,23 +12,23 @@
         <string>ja</string>
     </array>
     <key>CFBundleDisplayName</key>
-    <string>WorkspaceSpotlight</string>
+    <string>OmniHistory</string>
     <key>CFBundleExecutable</key>
-    <string>WorkspaceSpotlight</string>
+    <string>OmniHistory</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>blog.illusion.workspacespotlight</string>
+    <string>blog.illusion.omnihistory</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>WorkspaceSpotlight</string>
+    <string>OmniHistory</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.1</string>
+    <string>2.0.0</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>LSUIElement</key>
@@ -45,10 +45,10 @@
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>blog.illusion.workspacespotlight.url</string>
+            <string>blog.illusion.omnihistory.url</string>
             <key>CFBundleURLSchemes</key>
             <array>
-                <string>workspacespotlight</string>
+                <string>omnihistory</string>
             </array>
         </dict>
     </array>

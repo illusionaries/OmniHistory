@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_NAME="WorkspaceSpotlight"
-BUNDLE_ID="blog.illusion.workspacespotlight"
+APP_NAME="OmniHistory"
+BUNDLE_ID="blog.illusion.omnihistory"
 BUILD_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 INSTALL_MODE="false"
@@ -33,13 +33,12 @@ done
 
 cd "$ROOT_DIR"
 
-if [[ ! -f "$ROOT_DIR/Resources/AppIcon.icns" ]]; then
-    echo "==> Generating AppIcon.icns..."
-    swift "$ROOT_DIR/scripts/generate-icon.swift" "$ROOT_DIR/Resources/AppIcon.icns"
+if [[ ! -f "$ROOT_DIR/Resources/AppIcon.icns" || ! -d "$ROOT_DIR/Resources/Icons" ]]; then
+    echo "==> Generating AppIcon.icns and bundled source icons..."
+    swift "$ROOT_DIR/scripts/generate-icon.swift" "$ROOT_DIR/Resources"
 fi
 
 echo "==> Building $APP_NAME (release, universal=$UNIVERSAL_MODE)..."
-# Allow extra flags such as SWIFT_BUILD_FLAGS="--disable-sandbox" in restricted environments
 if [[ "$UNIVERSAL_MODE" == "true" ]]; then
     # shellcheck disable=SC2086
     swift build -c release --arch arm64 --arch x86_64 ${SWIFT_BUILD_FLAGS:-}
@@ -73,6 +72,9 @@ fi
 if [[ -f "$ROOT_DIR/Resources/AppIcon.icns" ]]; then
     cp "$ROOT_DIR/Resources/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 fi
+if [[ -d "$ROOT_DIR/Resources/Icons" ]]; then
+    cp -R "$ROOT_DIR/Resources/Icons" "$APP_BUNDLE/Contents/Resources/Icons"
+fi
 for lproj in "$ROOT_DIR"/Resources/*.lproj; do
     if [[ -d "$lproj" ]]; then
         cp -R "$lproj" "$APP_BUNDLE/Contents/Resources/"
@@ -89,7 +91,6 @@ if [[ "$INSTALL_MODE" == "true" ]]; then
     TARGET_APP="$TARGET_DIR/$APP_NAME.app"
     mkdir -p "$TARGET_DIR"
 
-    # Stop running instance if present
     pkill -x "$APP_NAME" 2>/dev/null || true
     sleep 0.3
 
@@ -97,7 +98,6 @@ if [[ "$INSTALL_MODE" == "true" ]]; then
     cp -R "$APP_BUNDLE" "$TARGET_APP"
     codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$TARGET_APP"
 
-    # Register with LaunchServices so Spotlight recognizes the bundle immediately
     LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
     if [[ -x "$LSREGISTER" ]]; then
         "$LSREGISTER" -f "$TARGET_APP"

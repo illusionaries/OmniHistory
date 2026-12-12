@@ -2,23 +2,23 @@
 import PackageDescription
 
 let package = Package(
-    name: "WorkspaceSpotlight",
+    name: "OmniHistory",
     platforms: [
         .macOS(.v13)
     ],
     products: [
         .library(
-            name: "WorkspaceSpotlightCore",
-            targets: ["WorkspaceSpotlightCore"]
+            name: "OmniHistoryCore",
+            targets: ["OmniHistoryCore"]
         ),
         .executable(
-            name: "WorkspaceSpotlight",
-            targets: ["WorkspaceSpotlightApp"]
+            name: "OmniHistory",
+            targets: ["OmniHistoryApp"]
         )
     ],
     targets: [
         .target(
-            name: "WorkspaceSpotlightCore",
+            name: "OmniHistoryCore",
             linkerSettings: [
                 .linkedLibrary("sqlite3"),
                 .linkedFramework("CoreSpotlight"),
@@ -27,17 +27,18 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "WorkspaceSpotlightApp",
-            dependencies: ["WorkspaceSpotlightCore"],
+            name: "OmniHistoryApp",
+            dependencies: ["OmniHistoryCore"],
             linkerSettings: [
                 .linkedFramework("AppKit"),
+                .linkedFramework("SwiftUI"),
                 .linkedFramework("CoreSpotlight"),
                 .linkedFramework("ServiceManagement")
             ]
         ),
         .testTarget(
-            name: "WorkspaceSpotlightCoreTests",
-            dependencies: ["WorkspaceSpotlightCore"]
+            name: "OmniHistoryCoreTests",
+            dependencies: ["OmniHistoryCore"]
         )
     ]
 )

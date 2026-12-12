@@ -1,17 +1,35 @@
-"menu.tooltip" = "WorkspaceSpotlight — Spotlight editor workspace indexer";
-"menu.status.syncing" = "WorkspaceSpotlight • Syncing index...";
-"menu.status.indexed" = "WorkspaceSpotlight • %d workspaces indexed (%@)";
-"menu.status.ready" = "WorkspaceSpotlight • Ready";
-"menu.section.editors" = "Editor Indexing";
-"menu.editors.none" = "No supported editors detected";
-"menu.editor.paused_suffix" = " (Paused)";
-"menu.editor.not_installed" = "%@ (Not Installed)";
-"menu.editor.more_not_installed" = "Other Uninstalled Editors (%d)";
-"menu.action.refresh" = "Refresh Index Now";
-"menu.action.redetect" = "Re-detect Installed Editors";
-"menu.action.launch_at_login" = "Launch at Login";
-"menu.action.quit" = "Quit WorkspaceSpotlight";
+"category.editors" = "Editors";
+"category.coding_agents" = "Coding Agents";
+"category.ssh_hosts" = "SSH Hosts";
 
-"error.editor_not_installed" = "%@ is not installed.";
-"error.invalid_target" = "Cannot open workspace target: %@";
-"error.launch_failed" = "Failed to launch editor: %@";
+"spotlight.missing_binary_badge" = "App/CLI Missing";
+
+"menu.tooltip" = "OmniHistory — Universal Spotlight history indexer";
+"menu.status.syncing" = "OmniHistory • Syncing index...";
+"menu.status.indexed" = "OmniHistory • %d items indexed (%@)";
+"menu.status.ready" = "OmniHistory • Ready";
+"menu.category.summary" = "%@: %d items (%d sources)";
+"menu.action.refresh" = "Refresh Index Now";
+"menu.action.redetect" = "Re-detect Sources";
+"menu.action.settings" = "Settings...";
+"menu.action.launch_at_login" = "Launch at Login";
+"menu.action.quit" = "Quit OmniHistory";
+
+"settings.window.title" = "OmniHistory Settings";
+"settings.tab.general" = "General";
+"settings.general.terminal_section" = "CLI & SSH Launch";
+"settings.general.preferred_terminal" = "Preferred Terminal";
+"settings.general.terminal_help" = "Used when resuming CLI coding agents or connecting to SSH hosts from Spotlight.";
+"settings.general.limits_section" = "Max Indexed Items per Source";
+"settings.general.app_section" = "Application";
+"settings.general.total_indexed" = "%d items indexed";
+"settings.sources.detected" = "Detected";
+"settings.sources.not_installed" = "Not Installed";
+"settings.source.unavailable" = "Not Installed";
+"settings.source.ready" = "Ready";
+"settings.source.history_only" = "Local history found, but App/CLI was not found in PATH";
+"settings.source.not_detected" = "Not detected on this Mac";
+
+"error.source_unavailable" = "%@ is not installed.";
+"error.invalid_target" = "Cannot open target: %@";
+"error.launch_failed" = "Failed to launch: %@";

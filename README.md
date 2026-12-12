@@ -1,41 +1,38 @@
-# WorkspaceSpotlight
+# OmniHistory
 
-A lightweight native macOS menu bar utility that indexes recent workspaces and projects from multiple code editors into **Apple Spotlight** using **Core Spotlight (`CSSearchableIndex`)**, allowing you to search and open workspaces directly from `⌘ Space`.
+A lightweight native macOS menu bar utility that indexes recent history from **code editors**, **AI coding agents**, and **SSH hosts** directly into **Apple Spotlight** using **Core Spotlight (`CSSearchableIndex`)**.
+
+Search anything with `⌘ Space` and jump straight back into your workspace, resume an AI agent session in your preferred terminal, or connect to an SSH host.
 
 ## Features
 
-- **Native Spotlight Integration**: Pushes recent workspaces (with editor icons, paths, remote badges, and search aliases) into `CSSearchableIndex.default()`. Selecting a result routes back to `WorkspaceSpotlight` and opens the project in the right editor.
-- **Minimal Menu Bar UI**: Runs as a background menu bar accessory (`LSUIElement`), showing indexed counts, per-editor toggle switches, manual refresh, re-detection, and Launch at Login (`SMAppService`).
-- **Multilingual Support**: Ships with native macOS `.lproj` localizations (`en`, `zh-Hans`, `zh-Hant`, `ja`) that follow system language or per-app language preferences in System Settings, plus bilingual Spotlight search keywords.
-- **Automatic Editor Detection**: Detects installed editors via LaunchServices (`NSWorkspace`) and disables switches for editors that are not installed.
-- **Extensible `EditorProvider` Architecture**: Built around a protocol-oriented provider abstraction rather than hardcoding VS Code.
-- **Live Auto-Sync**: Watches editor state files/directories with kernel vnode events (`DispatchSourceFileSystemObject`) plus a low-frequency fallback timer.
+- **Native Spotlight Integration**: Uses `CSSearchableIndex.default()` with tiered ranking (Editors `80–100` > SSH Hosts `75–95` > Coding Agents `60–85`), exact-match titles, incremental diff updates (preserving Spotlight engagement learning), click-through `touch`, and short trigger prefixes (`vs`, `vsc`, `zed`, `claude`, `cc`, `codex`, `oc`, `agy`, `kimi`, `dsh`, `pi`, `omp`, `ssh`).
+- **Full Login-Shell PATH Detection**: Automatically resolves your login-shell `PATH` (Homebrew, `~/.local/bin`, `~/.bun/bin`, nvm, cargo, etc.) to accurately detect CLI agents. When local history exists without an installed binary, items remain searchable with an explicit `[App/CLI Missing]` badge.
+- **Preferred Terminal Launcher**: Auto-detects Ghostty, kitty, iTerm2, Warp, WezTerm, Alacritty, and Terminal.app to resume CLI coding agents in the right working directory or open SSH sessions.
+- **Minimal Menu Bar + Native Settings Window (`⌘,`)**: Clean menu bar summary with a tabbed SwiftUI Settings window to toggle sources, adjust limits, choose your preferred terminal, and configure Launch at Login (`SMAppService`).
+- **Multilingual Support**: Ships with native macOS `.lproj` localizations (`en`, `zh-Hans`, `zh-Hant`, `ja`) plus bilingual Spotlight search keywords.
+- **Extensible `HistoryProvider` Protocol**: Clean protocol-oriented architecture ready for new editors, agents, or any local history source.
 
-## Supported Editors
+## Supported Sources
 
-| Family / Provider | Built-in Editors | Storage Source |
-|---|---|---|
-| `VSCodeFamilyProvider` | Visual Studio Code, Cursor, VS Code Insiders, Windsurf, Antigravity, VSCodium | `storage.json` (`MenubarRecentMenu`, `windowsState`, `backupWorkspaces`), `state.vscdb`, and `workspaceStorage/*/workspace.json` |
-| `ZedProvider` | Zed, Zed Preview | `Zed/db/0-stable/db.sqlite` (`workspaces` + `remote_connections` for SSH) |
-| `XcodeProvider` | Xcode | `LSSharedFileList` (`com.apple.dt.xcode.sfl4`/`.sfl3`/`.sfl2`) |
-| `JetBrainsProvider` | IntelliJ IDEA, PyCharm, WebStorm, GoLand, CLion, RustRover | `JetBrains/<Product>/options/recentProjects.xml` |
+### Editors
+- **VS Code Family**: Visual Studio Code, Cursor, VS Code Insiders, Windsurf, Antigravity IDE, VSCodium
+- **Zed**: Zed, Zed Preview (local single/multi-root & Remote SSH)
+- **Xcode**: DerivedData + SharedFileList recent projects
+- **JetBrains**: IntelliJ IDEA, PyCharm, WebStorm, GoLand, CLion, RustRover
 
-## Adding a New Editor
+### Coding Agents
+- **Antigravity (`agy`)**: `~/.gemini/antigravity-cli/conversation_summaries.db` → `agy --conversation <id>`
+- **OpenCode (`opencode`)**: `~/.local/share/opencode/opencode.db` → `opencode -s <id>`
+- **Claude Code (`claude`)**: `~/.claude/projects/*/*.jsonl` → `claude --resume <id>`
+- **Codex (`codex`)**: `~/.codex/state_*.sqlite` & `session_index.jsonl` → `codex resume <id>`
+- **Kimi Code**: `~/.kimi-code/session_index.jsonl` & `state.json` → `Kimi Code.app`
+- **dsh**: `~/.dsh/storages/session_projcache/sessions/*.json` → `dsh tui --resume <id>`
+- **OMP (`omp`)**: `~/.omp/agent/sessions/*/*.jsonl` & `history.db` → `omp --resume=<id>`
+- **Pi (`pi`)**: `~/.pi/agent/sessions/*/*.jsonl` → `pi --session <id>`
 
-Conform to `EditorProvider` in `Sources/WorkspaceSpotlightCore/Protocols/EditorProvider.swift` and register it in `EditorRegistry.defaultProviders()`:
-
-```swift
-public protocol EditorProvider: Sendable {
-    var id: String { get }
-    var displayName: String { get }
-    var searchAliases: [String] { get }
-    var supportedBundleIdentifiers: [String] { get }
-    var fallbackAppNames: [String] { get }
-    func watchPaths() -> [String]
-    func fetchRecentWorkspaces(limit: Int) -> [WorkspaceEntry]
-    func open(workspace: WorkspaceEntry, installation: EditorInstallation) throws
-}
-```
+### SSH Hosts
+- **SSH Config**: `~/.ssh/config` (including `Include` directives, filtering wildcards) → `ssh <alias>`
 
 ## Build & Install
 
@@ -43,20 +40,22 @@ public protocol EditorProvider: Sendable {
 # Run unit tests
 swift test
 
-# Build .app bundle into ./dist/WorkspaceSpotlight.app
-./scripts/build-app.sh
+# Build Universal .app bundle into ./dist/OmniHistory.app
+./scripts/build-app.sh --universal
 
-# Build, install to ~/Applications/WorkspaceSpotlight.app, and register with LaunchServices
+# Build, install to ~/Applications/OmniHistory.app, and register with LaunchServices
 ./scripts/build-app.sh --install
 
 # Launch
-open ~/Applications/WorkspaceSpotlight.app
+open ~/Applications/OmniHistory.app
 ```
 
 ## Diagnostics
 
-Dump detected editors and discovered recent workspaces to stdout without launching the menu bar app:
-
 ```bash
-~/Applications/WorkspaceSpotlight.app/Contents/MacOS/WorkspaceSpotlight --dump
+# Dump all detected sources, terminals, and sample recent items
+~/Applications/OmniHistory.app/Contents/MacOS/OmniHistory --dump
+
+# Query CoreSpotlight entries indexed by OmniHistory
+~/Applications/OmniHistory.app/Contents/MacOS/OmniHistory --query "vlsi"
 ```

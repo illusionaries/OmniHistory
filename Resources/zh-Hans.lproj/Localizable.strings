@@ -1,17 +1,35 @@
-"menu.tooltip" = "WorkspaceSpotlight — Spotlight 编辑器工作区索引";
-"menu.status.syncing" = "WorkspaceSpotlight • 正在同步索引...";
-"menu.status.indexed" = "WorkspaceSpotlight • 已索引 %d 个工作区 (%@)";
-"menu.status.ready" = "WorkspaceSpotlight • 准备就绪";
-"menu.section.editors" = "编辑器索引开关";
-"menu.editors.none" = "未探测到受支持的编辑器";
-"menu.editor.paused_suffix" = "（已暂停）";
-"menu.editor.not_installed" = "%@（未安装）";
-"menu.editor.more_not_installed" = "其他未安装编辑器 (%d)";
-"menu.action.refresh" = "立即刷新索引";
-"menu.action.redetect" = "重新探测已安装编辑器";
-"menu.action.launch_at_login" = "开机自动启动";
-"menu.action.quit" = "退出 WorkspaceSpotlight";
+"category.editors" = "编辑器";
+"category.coding_agents" = "编程智能体";
+"category.ssh_hosts" = "SSH 主机";
 
-"error.editor_not_installed" = "未安装 %@。";
-"error.invalid_target" = "无法打开工作区目标：%@";
-"error.launch_failed" = "启动编辑器失败：%@";
+"spotlight.missing_binary_badge" = "缺失 App/CLI";
+
+"menu.tooltip" = "OmniHistory — 通用 Spotlight 历史记录索引";
+"menu.status.syncing" = "OmniHistory • 正在同步索引...";
+"menu.status.indexed" = "OmniHistory • 已索引 %d 条记录 (%@)";
+"menu.status.ready" = "OmniHistory • 准备就绪";
+"menu.category.summary" = "%@：%d 条（%d 个来源）";
+"menu.action.refresh" = "立即刷新索引";
+"menu.action.redetect" = "重新探测来源";
+"menu.action.settings" = "设置...";
+"menu.action.launch_at_login" = "开机自动启动";
+"menu.action.quit" = "退出 OmniHistory";
+
+"settings.window.title" = "OmniHistory 设置";
+"settings.tab.general" = "通用";
+"settings.general.terminal_section" = "CLI 与 SSH 启动";
+"settings.general.preferred_terminal" = "首选终端";
+"settings.general.terminal_help" = "在 Spotlight 中恢复 CLI 编程智能体会话或连接 SSH 主机时使用。";
+"settings.general.limits_section" = "每个来源最大索引条数";
+"settings.general.app_section" = "应用";
+"settings.general.total_indexed" = "共索引 %d 条记录";
+"settings.sources.detected" = "已探测到";
+"settings.sources.not_installed" = "未安装";
+"settings.source.unavailable" = "未安装";
+"settings.source.ready" = "就绪";
+"settings.source.history_only" = "发现本地历史记录，但未在 PATH 中找到对应 App/CLI";
+"settings.source.not_detected" = "本机未检测到";
+
+"error.source_unavailable" = "未安装 %@。";
+"error.invalid_target" = "无法打开目标：%@";
+"error.launch_failed" = "启动失败：%@";
