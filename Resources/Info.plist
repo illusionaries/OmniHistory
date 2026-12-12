@@ -18,7 +18,7 @@
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>dev.workspacespotlight.app</string>
+    <string>blog.illusion.workspacespotlight</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
@@ -45,7 +45,7 @@
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>dev.workspacespotlight.url</string>
+            <string>blog.illusion.workspacespotlight.url</string>
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>workspacespotlight</string>

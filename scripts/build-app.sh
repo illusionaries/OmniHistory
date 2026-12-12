@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="WorkspaceSpotlight"
-BUNDLE_ID="dev.workspacespotlight.app"
+BUNDLE_ID="blog.illusion.workspacespotlight"
 BUILD_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 INSTALL_MODE="false"

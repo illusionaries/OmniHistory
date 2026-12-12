@@ -3,7 +3,7 @@ import Foundation
 /// Watches editor storage directories/files via kernel vnode events with debouncing
 /// plus a low-frequency fallback timer for atomic replacements or newly created files.
 public final class WorkspaceWatcher: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "dev.workspacespotlight.watcher", qos: .utility)
+    private let queue = DispatchQueue(label: "blog.illusion.workspacespotlight.watcher", qos: .utility)
     private var sources: [String: DispatchSourceFileSystemObject] = [:]
     private var watchedPaths: [String] = []
     private var debounceWorkItem: DispatchWorkItem?

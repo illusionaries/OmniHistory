@@ -25,7 +25,7 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
     }
 
     public static func domainIdentifier(for editorID: String) -> String {
-        "dev.workspacespotlight.editor.\(editorID)"
+        "blog.illusion.workspacespotlight.editor.\(editorID)"
     }
 
     public func index(
