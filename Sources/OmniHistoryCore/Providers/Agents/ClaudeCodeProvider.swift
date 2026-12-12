@@ -91,7 +91,7 @@ public struct ClaudeCodeProvider: HistoryProvider {
             }
 
             let parsed = parseClaudeSessionHead(at: item.url, fallbackFolderName: item.folderName)
-            guard parsed.title != nil || parsed.cwd != nil else { continue }
+            guard parsed.title != nil else { continue }
 
             let entry = AgentSessionHelpers.makeAgentEntry(
                 sourceID: id,
@@ -111,7 +111,7 @@ public struct ClaudeCodeProvider: HistoryProvider {
     }
 
     private func parseClaudeSessionHead(at url: URL, fallbackFolderName: String) -> (title: String?, cwd: String?, lastOpened: Date?) {
-        let lines = AgentSessionHelpers.readHeadLines(at: url, maxBytes: 65_536, maxLines: 50)
+        let lines = AgentSessionHelpers.readHeadLines(at: url, maxBytes: 131_072, maxLines: 120)
         var title: String?
         var cwd: String?
         var date: Date?

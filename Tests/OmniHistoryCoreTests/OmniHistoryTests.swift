@@ -184,6 +184,10 @@ final class OmniHistoryTests: XCTestCase {
         let piEntries = PiProvider(agentDir: tempDir.appendingPathComponent("pi").path).fetchRecentEntries(limit: 10)
         XCTAssertEqual(piEntries.count, 1)
         XCTAssertEqual(piEntries[0].title, "Explain architecture")
+
+        // Nerd Font PUA glyph cleanup & HTML entity unescaping
+        let cleaned = PathUtilities.cleanSessionTitle("\u{F06A9} PRIV: Fix Privacy &amp; Security pane")
+        XCTAssertEqual(cleaned, "PRIV: Fix Privacy & Security pane")
     }
 
     // MARK: - SSH Config

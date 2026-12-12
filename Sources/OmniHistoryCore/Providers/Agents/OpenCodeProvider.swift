@@ -55,6 +55,8 @@ public struct OpenCodeProvider: HistoryProvider {
         SELECT id, title, directory, time_updated
         FROM session
         WHERE 1=1 \(parentClause) \(archiveClause)
+          AND trim(title) != ''
+          AND title NOT LIKE 'New session - %'
         ORDER BY time_updated DESC
         LIMIT \(max(limit * 2, 60));
         """

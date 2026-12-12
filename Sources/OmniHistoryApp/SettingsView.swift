@@ -89,6 +89,7 @@ struct SettingsView: View {
                 }
         }
         .navigationSplitViewStyle(.balanced)
+        .frame(minWidth: 640, idealWidth: 720, minHeight: 440, idealHeight: 500)
     }
 
     // MARK: - Native Liquid Glass Sidebar

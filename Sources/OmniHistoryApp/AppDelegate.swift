@@ -75,13 +75,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hostingController.sizingOptions = []
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 700, height: 500),
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 500),
             styleMask: NSWindow.StyleMask([.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]),
             backing: .buffered,
             defer: false
         )
         window.contentViewController = hostingController
-        window.minSize = NSSize(width: 620, height: 420)
+        // Re-apply explicit content size AFTER assigning contentViewController,
+        // because NSWindow.contentViewController resets the frame to fittingSize (which is 1x1 when sizingOptions is []).
+        window.setContentSize(NSSize(width: 720, height: 500))
+        window.minSize = NSSize(width: 640, height: 440)
         window.title = L10n.string("settings.window.title", fallback: "OmniHistory Settings")
         window.toolbarStyle = .unified
         window.center()
@@ -89,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.settingsWindow = window
 
         window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
         NSApp.activate(ignoringOtherApps: true)
     }
 

@@ -83,7 +83,22 @@ public enum PathUtilities {
     }
 
     public static func cleanSessionTitle(_ raw: String, maxLength: Int = 80) -> String {
-        let singleLine = raw
+        // Strip Nerd Font / Private Use Area icon glyphs (which render as missing-glyph boxes in Spotlight)
+        let withoutPUA = String(raw.unicodeScalars.filter { scalar in
+            let v = scalar.value
+            let isBMPPUA = (v >= 0xE000 && v <= 0xF8FF)
+            let isSuppPUA = (v >= 0xF0000 && v <= 0x10FFFD)
+            return !isBMPPUA && !isSuppPUA
+        })
+
+        let decodedEntities = withoutPUA
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+
+        let singleLine = decodedEntities
             .replacingOccurrences(of: "\r\n", with: " ")
             .replacingOccurrences(of: "\n", with: " ")
             .replacingOccurrences(of: "\t", with: " ")

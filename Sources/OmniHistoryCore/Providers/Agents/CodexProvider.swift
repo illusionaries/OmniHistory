@@ -69,15 +69,16 @@ public struct CodexProvider: HistoryProvider {
         let orderCol = cols.contains("updated_at_ms") ? "COALESCE(updated_at_ms, updated_at * 1000)" : "updated_at"
         let archivedClause = cols.contains("archived") ? "WHERE archived = 0" : ""
         let nameExpr = cols.contains("name") ? "name," : "NULL AS name,"
+        let previewExpr = cols.contains("preview") ? "preview," : "NULL AS preview,"
         let firstMsgExpr = cols.contains("first_user_message") ? "first_user_message," : "NULL AS first_user_message,"
         let branchExpr = cols.contains("git_branch") ? "git_branch," : "NULL AS git_branch,"
 
         let sql = """
-        SELECT id, title, \(nameExpr) \(firstMsgExpr) cwd, rollout_path, \(branchExpr) \(orderCol) AS sort_ts
+        SELECT id, title, \(nameExpr) \(previewExpr) \(firstMsgExpr) cwd, rollout_path, \(branchExpr) \(orderCol) AS sort_ts
         FROM threads
         \(archivedClause)
         ORDER BY sort_ts DESC
-        LIMIT \(max(limit * 2, 60));
+        LIMIT \(max(limit * 3, 90));
         """
 
         let rows = reader.query(sql)
@@ -90,10 +91,13 @@ public struct CodexProvider: HistoryProvider {
 
             let name = row["name"]?.stringValue
             let title = row["title"]?.stringValue
+            let preview = row["preview"]?.stringValue
             let firstMsg = row["first_user_message"]?.stringValue
-            let effectiveTitle = [name, title, firstMsg]
+            let effectiveTitle = [name, title, preview, firstMsg]
                 .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .first { !$0.isEmpty }
+            // Skip completely empty threads that have no title or prompt at all
+            guard let effectiveTitle else { continue }
 
             let cwd = row["cwd"]?.stringValue
             let rolloutPath = row["rollout_path"]?.stringValue

@@ -52,6 +52,7 @@ public struct AntigravityAgentProvider: HistoryProvider {
         FROM conversation_summaries
         WHERE (parent_conversation_id IS NULL OR parent_conversation_id = '')
           AND killed = 0
+          AND (trim(title) != '' OR trim(preview) != '')
         ORDER BY last_modified_time DESC
         LIMIT \(max(limit * 2, 60));
         """
@@ -64,9 +65,10 @@ public struct AntigravityAgentProvider: HistoryProvider {
             guard let convID = row["conversation_id"]?.stringValue, !convID.isEmpty else { continue }
             guard seen.insert(convID).inserted else { continue }
 
-            let titleText = row["title"]?.stringValue
-            let previewText = row["preview"]?.stringValue
+            let titleText = row["title"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let previewText = row["preview"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
             let effectiveTitle = (titleText?.isEmpty == false) ? titleText : previewText
+            guard let effectiveTitle, !effectiveTitle.isEmpty else { continue }
             let rawWorkspaces = row["workspace_uris"]?.stringValue
             let cwd = parseFirstWorkspacePath(from: rawWorkspaces)
             let lastOpened = row["last_modified_time"]?.stringValue.flatMap(AgentSessionHelpers.parseISOOrSQLDate)
