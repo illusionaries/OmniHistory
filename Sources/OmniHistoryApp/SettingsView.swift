@@ -1,5 +1,6 @@
 import AppKit
 import OmniHistoryCore
+import ServiceManagement
 import SwiftUI
 
 private enum SettingsSection: Hashable, Identifiable {
@@ -55,7 +56,6 @@ private enum SettingsSection: Hashable, Identifiable {
 struct SettingsView: View {
     @ObservedObject var coordinator: SyncCoordinator
     let indexer: SpotlightIndexer
-    @Binding var launchAtLogin: Bool
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var selection: SettingsSection? = .general
@@ -67,8 +67,8 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             sidebarContent
-                .navigationSplitViewColumnWidth(min: 195, ideal: 210, max: 240)
                 .modifier(HideSidebarToggleModifier())
+                .navigationSplitViewColumnWidth(min: 215, ideal: 235, max: 270)
         } detail: {
             detailContent
                 .navigationTitle(activeSection.title)
@@ -89,7 +89,7 @@ struct SettingsView: View {
                 }
         }
         .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 640, idealWidth: 720, minHeight: 440, idealHeight: 500)
+        .frame(minWidth: 680, idealWidth: 740, minHeight: 460, idealHeight: 520)
     }
 
     // MARK: - Native Liquid Glass Sidebar
@@ -148,7 +148,7 @@ struct SettingsView: View {
     }
 
     private func sidebarRow(for section: SettingsSection, count: Int?) -> some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 8) {
             ZStack {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(section.badgeColor.gradient)
@@ -160,14 +160,17 @@ struct SettingsView: View {
 
             Text(section.title)
                 .font(.system(size: 13))
+                .lineLimit(1)
+                .layoutPriority(1)
 
-            Spacer()
+            Spacer(minLength: 6)
 
             if let count, count > 0 {
                 Text("\(count)")
                     .font(.system(size: 11, weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background(.quaternary)
@@ -184,7 +187,7 @@ struct SettingsView: View {
     private var detailContent: some View {
         switch activeSection {
         case .general:
-            GeneralSettingsPane(coordinator: coordinator, launchAtLogin: $launchAtLogin)
+            GeneralSettingsPane(coordinator: coordinator)
         case .category(let cat):
             CategorySourcesPane(category: cat, coordinator: coordinator, indexer: indexer)
         }
@@ -210,7 +213,7 @@ private struct HideSidebarToggleModifier: ViewModifier {
 
 private struct GeneralSettingsPane: View {
     @ObservedObject var coordinator: SyncCoordinator
-    @Binding var launchAtLogin: Bool
+    @State private var launchAtLogin: Bool = SMAppService.mainApp.status == .enabled
 
     var body: some View {
         Form {
@@ -277,7 +280,13 @@ private struct GeneralSettingsPane: View {
             Section(L10n.string("settings.general.app_section", fallback: "Application")) {
                 Toggle(
                     L10n.string("menu.action.launch_at_login", fallback: "Launch at Login"),
-                    isOn: $launchAtLogin
+                    isOn: Binding(
+                        get: { launchAtLogin },
+                        set: { enabled in
+                            updateLaunchAtLogin(enabled)
+                            launchAtLogin = SMAppService.mainApp.status == .enabled
+                        }
+                    )
                 )
 
                 HStack {
@@ -296,6 +305,25 @@ private struct GeneralSettingsPane: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+        }
+    }
+
+    private func updateLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                if SMAppService.mainApp.status != .enabled {
+                    try SMAppService.mainApp.register()
+                }
+            } else {
+                if SMAppService.mainApp.status == .enabled {
+                    try SMAppService.mainApp.unregister()
+                }
+            }
+        } catch {
+            NSLog("[OmniHistory] Failed to update Launch at Login: %@", error.localizedDescription)
+        }
     }
 }
 

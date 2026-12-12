@@ -74,13 +74,4 @@ if let idx = CommandLine.arguments.firstIndex(of: "--query") {
     exit(0)
 }
 
-@MainActor
-func runApp() {
-    let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
-    let delegate = AppDelegate()
-    app.delegate = delegate
-    app.run()
-}
-
-runApp()
+OmniHistoryApp.main()
