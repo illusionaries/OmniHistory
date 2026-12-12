@@ -38,17 +38,24 @@ done
 
 cd "$ROOT_DIR"
 
-echo "==> Building $APP_NAME (release, universal=$UNIVERSAL_MODE)..."
+SDK_VERSION="$(xcrun --show-sdk-version 2>/dev/null || true)"
+MIN_MACOS_VERSION="13.0"
+PLATFORM_LINKER_FLAGS=()
+if [[ -n "$SDK_VERSION" ]]; then
+    PLATFORM_LINKER_FLAGS=(-Xlinker -platform_version -Xlinker macos -Xlinker "$MIN_MACOS_VERSION" -Xlinker "$SDK_VERSION")
+fi
+
+echo "==> Building $APP_NAME (release, universal=$UNIVERSAL_MODE, sdk=${SDK_VERSION:-default})..."
 if [[ "$UNIVERSAL_MODE" == "true" ]]; then
     # shellcheck disable=SC2086
-    swift build -c release --arch arm64 --arch x86_64 ${SWIFT_BUILD_FLAGS:-}
+    swift build -c release --arch arm64 --arch x86_64 ${PLATFORM_LINKER_FLAGS[@]+"${PLATFORM_LINKER_FLAGS[@]}"} ${SWIFT_BUILD_FLAGS:-}
     # shellcheck disable=SC2086
-    BIN_PATH="$(swift build -c release --arch arm64 --arch x86_64 ${SWIFT_BUILD_FLAGS:-} --show-bin-path)/$APP_NAME"
+    BIN_PATH="$(swift build -c release --arch arm64 --arch x86_64 ${PLATFORM_LINKER_FLAGS[@]+"${PLATFORM_LINKER_FLAGS[@]}"} ${SWIFT_BUILD_FLAGS:-} --show-bin-path)/$APP_NAME"
 else
     # shellcheck disable=SC2086
-    swift build -c release ${SWIFT_BUILD_FLAGS:-}
+    swift build -c release ${PLATFORM_LINKER_FLAGS[@]+"${PLATFORM_LINKER_FLAGS[@]}"} ${SWIFT_BUILD_FLAGS:-}
     # shellcheck disable=SC2086
-    BIN_PATH="$(swift build -c release ${SWIFT_BUILD_FLAGS:-} --show-bin-path)/$APP_NAME"
+    BIN_PATH="$(swift build -c release ${PLATFORM_LINKER_FLAGS[@]+"${PLATFORM_LINKER_FLAGS[@]}"} ${SWIFT_BUILD_FLAGS:-} --show-bin-path)/$APP_NAME"
 fi
 
 if [[ ! -f "$BIN_PATH" ]]; then
@@ -103,8 +110,10 @@ if [[ "$INSTALL_MODE" == "true" ]]; then
 
     LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
     if [[ -x "$LSREGISTER" ]]; then
+        "$LSREGISTER" -u "$APP_BUNDLE" 2>/dev/null || true
         "$LSREGISTER" -f "$TARGET_APP"
     fi
+    touch "$TARGET_APP"
 
     echo "==> Installed to: $TARGET_APP"
     echo "==> Launch with: open \"$TARGET_APP\""
