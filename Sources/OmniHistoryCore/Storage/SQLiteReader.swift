@@ -25,11 +25,6 @@ public enum SQLiteValue: Sendable, Hashable {
         if case .integer(let i) = self { return i }
         return nil
     }
-
-    public var blobValue: Data? {
-        if case .blob(let d) = self { return d }
-        return nil
-    }
 }
 
 public final class SQLiteReader {
@@ -64,6 +59,7 @@ public final class SQLiteReader {
     deinit {
         if let db {
             sqlite3_close(db)
+            sqlite3_release_memory(Int32.max)
         }
     }
 
@@ -75,6 +71,7 @@ public final class SQLiteReader {
             return nil
         }
         sqlite3_busy_timeout(opened, 1000)
+        sqlite3_exec(opened, "PRAGMA cache_size = -128;", nil, nil, nil)
         return opened
     }
 
@@ -88,6 +85,7 @@ public final class SQLiteReader {
             return nil
         }
         sqlite3_busy_timeout(opened, 1000)
+        sqlite3_exec(opened, "PRAGMA cache_size = -128;", nil, nil, nil)
         return opened
     }
 

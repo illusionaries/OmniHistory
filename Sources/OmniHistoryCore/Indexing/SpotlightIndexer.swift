@@ -1,6 +1,7 @@
 import AppKit
 import CoreSpotlight
 import Foundation
+import ImageIO
 import UniformTypeIdentifiers
 
 public struct IndexContext: Sendable {
@@ -30,16 +31,53 @@ public protocol SearchIndexer: Sendable {
     ) async throws
     func touch(entry: HistoryEntry, context: IndexContext) async throws
     func clear(sourceID: String) async throws
-    func clearAll() async throws
+    func clearIconCache() async
+}
+
+public extension SearchIndexer {
+    func clearIconCache() async {}
+}
+
+public enum SpotlightIndexerError: LocalizedError, Sendable {
+    case timedOut
+
+    public var errorDescription: String? {
+        switch self {
+        case .timedOut:
+            return "CoreSpotlight request timed out."
+        }
+    }
+}
+
+private final class OnceContinuation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Void, Error>?
+
+    init(_ continuation: CheckedContinuation<Void, Error>) {
+        self.continuation = continuation
+    }
+
+    func resume(with result: Result<Void, Error>) {
+        let cont: CheckedContinuation<Void, Error>? = lock.withLock {
+            defer { continuation = nil }
+            return continuation
+        }
+        cont?.resume(with: result)
+    }
 }
 
 public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
     private let searchableIndex: CSSearchableIndex
+    private let touchTimeout: TimeInterval
     private let iconCacheLock = NSLock()
     private var iconPNGCache: [String: Data] = [:]
 
-    public init(searchableIndex: CSSearchableIndex = .default()) {
+    public init(
+        searchableIndex: CSSearchableIndex = .default(),
+        touchTimeout: TimeInterval = 2.0
+    ) {
         self.searchableIndex = searchableIndex
+        self.touchTimeout = touchTimeout
     }
 
     public static func domainIdentifier(for sourceID: String) -> String {
@@ -64,17 +102,22 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
 
         let domain = Self.domainIdentifier(for: context.sourceID)
         let iconData = resolveIconPNG(appURL: context.appURL, bundledIconName: context.bundledIconName)
-        let searchableItems = entries.enumerated().map { index, entry in
-            makeSearchableItem(
-                for: entry,
-                rankIndex: index,
-                domain: domain,
-                iconData: iconData,
-                isMissingBinary: context.isMissingBinary
-            )
+        let batchSize = 15
+        for start in stride(from: 0, to: entries.count, by: batchSize) {
+            let end = min(start + batchSize, entries.count)
+            let batch: [CSSearchableItem] = autoreleasepool {
+                (start..<end).map { index in
+                    makeSearchableItem(
+                        for: entries[index],
+                        rankIndex: index,
+                        domain: domain,
+                        iconData: iconData,
+                        isMissingBinary: context.isMissingBinary
+                    )
+                }
+            }
+            try await submitItems(batch)
         }
-
-        try await submitItems(searchableItems)
     }
 
     public func touch(entry: HistoryEntry, context: IndexContext) async throws {
@@ -89,7 +132,7 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
             isMissingBinary: context.isMissingBinary,
             overrideRankingHint: entry.category.rankingRange.upperBound
         )
-        try await submitItems([item])
+        try await submitItems([item], timeout: touchTimeout)
     }
 
     public func clear(sourceID: String) async throws {
@@ -97,26 +140,27 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
         try await deleteDomain(Self.domainIdentifier(for: sourceID))
     }
 
-    public func clearAll() async throws {
-        guard CSSearchableIndex.isIndexingAvailable() else { return }
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            searchableIndex.deleteAllSearchableItems { error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume(returning: ())
-                }
-            }
+    public func clearIconCache() async {
+        iconCacheLock.withLock {
+            iconPNGCache.removeAll()
         }
     }
 
-    private func submitItems(_ items: [CSSearchableItem]) async throws {
+    private func submitItems(_ items: [CSSearchableItem], timeout: TimeInterval? = nil) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let once = OnceContinuation(continuation)
+
+            if let timeout {
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout) {
+                    once.resume(with: .failure(SpotlightIndexerError.timedOut))
+                }
+            }
+
             searchableIndex.indexSearchableItems(items) { error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    once.resume(with: .failure(error))
                 } else {
-                    continuation.resume(returning: ())
+                    once.resume(with: .success(()))
                 }
             }
         }
@@ -274,6 +318,54 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
         }
         iconCacheLock.unlock()
 
+        let pngData = autoreleasepool {
+            renderAppIconViaImageIO(appURL: appURL, pixelSize: pixelSize)
+                ?? renderAppIconViaAppKit(appURL: appURL, pixelSize: pixelSize)
+        }
+        guard let pngData else { return nil }
+
+        iconCacheLock.lock()
+        iconPNGCache[key] = pngData
+        iconCacheLock.unlock()
+        return pngData
+    }
+
+    private func renderAppIconViaImageIO(appURL: URL, pixelSize: Int) -> Data? {
+        guard let bundle = Bundle(url: appURL) else { return nil }
+        let iconName = (bundle.infoDictionary?["CFBundleIconFile"] as? String)
+            ?? (bundle.infoDictionary?["CFBundleIconName"] as? String)
+        guard let iconName else { return nil }
+
+        let base = iconName.hasSuffix(".icns") ? String(iconName.dropLast(5)) : iconName
+        guard let iconURL = bundle.url(forResource: base, withExtension: "icns"),
+              let source = CGImageSourceCreateWithURL(iconURL as CFURL, nil) else {
+            return nil
+        }
+
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: pixelSize,
+            kCGImageSourceCreateThumbnailWithTransform: true
+        ]
+        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            data,
+            UTType.png.identifier as CFString,
+            1,
+            nil
+        ) else {
+            return nil
+        }
+        CGImageDestinationAddImage(destination, cgImage, nil)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return data as Data
+    }
+
+    private func renderAppIconViaAppKit(appURL: URL, pixelSize: Int) -> Data? {
         let icon = NSWorkspace.shared.icon(forFile: appURL.path)
         guard let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil,
@@ -306,13 +398,6 @@ public final class SpotlightIndexer: SearchIndexer, @unchecked Sendable {
             fraction: 1.0
         )
 
-        guard let pngData = rep.representation(using: .png, properties: [:]) else {
-            return nil
-        }
-
-        iconCacheLock.lock()
-        iconPNGCache[key] = pngData
-        iconCacheLock.unlock()
-        return pngData
+        return rep.representation(using: .png, properties: [:])
     }
 }

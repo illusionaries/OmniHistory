@@ -43,33 +43,42 @@ enum AgentSessionHelpers {
         return Date(timeIntervalSince1970: seconds)
     }
 
+    private static let dateFormatterLock = NSLock()
+    private nonisolated(unsafe) static let isoFractionalFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    private nonisolated(unsafe) static let isoFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+    private static let sqlDateFormatters: [DateFormatter] = [
+        "yyyy-MM-dd HH:mm:ss.SSSSSSXXXXX",
+        "yyyy-MM-dd HH:mm:ssXXXXX",
+        "yyyy-MM-dd HH:mm:ss.SSS",
+        "yyyy-MM-dd HH:mm:ss"
+    ].map { fmt in
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.timeZone = TimeZone(secondsFromGMT: 0)
+        df.dateFormat = fmt
+        return df
+    }
+
     static func parseISOOrSQLDate(_ raw: String) -> Date? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
-        let isoFrac = ISO8601DateFormatter()
-        isoFrac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = isoFrac.date(from: trimmed) { return d }
-
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime]
-        if let d = iso.date(from: trimmed) { return d }
-
-        // Handle Go/SQLite datetime strings like "2026-12-12 15:17:04.123456+08:00" or "2026-12-12 15:17:04"
-        let fmts = [
-            "yyyy-MM-dd HH:mm:ss.SSSSSSXXXXX",
-            "yyyy-MM-dd HH:mm:ssXXXXX",
-            "yyyy-MM-dd HH:mm:ss.SSS",
-            "yyyy-MM-dd HH:mm:ss"
-        ]
-        let df = DateFormatter()
-        df.locale = Locale(identifier: "en_US_POSIX")
-        df.timeZone = TimeZone(secondsFromGMT: 0)
-        for fmt in fmts {
-            df.dateFormat = fmt
-            if let d = df.date(from: trimmed) { return d }
+        return dateFormatterLock.withLock {
+            if let d = isoFractionalFormatter.date(from: trimmed) { return d }
+            if let d = isoFormatter.date(from: trimmed) { return d }
+            for df in sqlDateFormatters {
+                if let d = df.date(from: trimmed) { return d }
+            }
+            return nil
         }
-        return nil
     }
 
     static func extractMessageText(from content: Any?) -> String? {

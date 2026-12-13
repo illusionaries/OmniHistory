@@ -90,7 +90,9 @@ public struct ClaudeCodeProvider: HistoryProvider {
                 continue
             }
 
-            let parsed = parseClaudeSessionHead(at: item.url, fallbackFolderName: item.folderName)
+            let parsed = autoreleasepool {
+                parseClaudeSessionHead(at: item.url, fallbackFolderName: item.folderName)
+            }
             guard parsed.title != nil else { continue }
 
             let entry = AgentSessionHelpers.makeAgentEntry(

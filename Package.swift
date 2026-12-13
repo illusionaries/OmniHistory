@@ -23,6 +23,7 @@ let package = Package(
                 .linkedLibrary("sqlite3"),
                 .linkedFramework("CoreSpotlight"),
                 .linkedFramework("AppKit"),
+                .linkedFramework("ImageIO"),
                 .linkedFramework("UniformTypeIdentifiers")
             ]
         ),

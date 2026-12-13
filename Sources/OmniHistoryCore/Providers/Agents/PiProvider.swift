@@ -79,54 +79,58 @@ public struct PiProvider: HistoryProvider {
         var seen = Set<String>()
 
         for (fileURL, modDate) in files.prefix(max(limit * 3, 90)) {
-            let lines = AgentSessionHelpers.readHeadLines(at: fileURL, maxBytes: 131_072, maxLines: 100)
-            var sessionID: String?
-            var cwd: String?
-            var explicitTitle: String?
-            var firstPrompt: String?
-            var lastOpened: Date?
+            let entry: HistoryEntry? = autoreleasepool {
+                let lines = AgentSessionHelpers.readHeadLines(at: fileURL, maxBytes: 131_072, maxLines: 100)
+                var sessionID: String?
+                var cwd: String?
+                var explicitTitle: String?
+                var firstPrompt: String?
+                var lastOpened: Date?
 
-            for line in lines {
-                guard let data = line.data(using: .utf8),
-                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                    continue
+                for line in lines {
+                    guard let data = line.data(using: .utf8),
+                          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                        continue
+                    }
+                    let type = obj["type"] as? String
+                    if type == "session" {
+                        if let sid = obj["id"] as? String { sessionID = sid }
+                        if let c = obj["cwd"] as? String, !c.isEmpty { cwd = c }
+                        if let name = obj["name"] as? String, !name.isEmpty { explicitTitle = name }
+                        if let d = AgentSessionHelpers.parseTimestamp(obj["timestamp"]) { lastOpened = d }
+                    } else if type == "session_info", let name = obj["name"] as? String, !name.isEmpty {
+                        explicitTitle = name
+                    } else if firstPrompt == nil, type == "message",
+                              let msg = obj["message"] as? [String: Any],
+                              (msg["role"] as? String) == "user",
+                              let text = AgentSessionHelpers.extractMessageText(from: msg["content"]),
+                              !text.hasPrefix("/") {
+                        firstPrompt = text
+                    }
                 }
-                let type = obj["type"] as? String
-                if type == "session" {
-                    if let sid = obj["id"] as? String { sessionID = sid }
-                    if let c = obj["cwd"] as? String, !c.isEmpty { cwd = c }
-                    if let name = obj["name"] as? String, !name.isEmpty { explicitTitle = name }
-                    if let d = AgentSessionHelpers.parseTimestamp(obj["timestamp"]) { lastOpened = d }
-                } else if type == "session_info", let name = obj["name"] as? String, !name.isEmpty {
-                    explicitTitle = name
-                } else if firstPrompt == nil, type == "message",
-                          let msg = obj["message"] as? [String: Any],
-                          (msg["role"] as? String) == "user",
-                          let text = AgentSessionHelpers.extractMessageText(from: msg["content"]),
-                          !text.hasPrefix("/") {
-                    firstPrompt = text
-                }
+
+                let effectiveID = sessionID ?? fileURL.deletingPathExtension().lastPathComponent
+                guard !effectiveID.isEmpty, seen.insert(effectiveID).inserted else { return nil }
+
+                let finalTitle = explicitTitle ?? firstPrompt
+                guard finalTitle != nil else { return nil }
+
+                return AgentSessionHelpers.makeAgentEntry(
+                    sourceID: id,
+                    sourceDisplayName: displayName,
+                    sessionID: effectiveID,
+                    rawTitle: finalTitle,
+                    workingDirectory: cwd,
+                    transcriptPath: fileURL.path,
+                    lastOpened: max(lastOpened ?? .distantPast, modDate),
+                    searchAliases: searchAliases,
+                    searchPrefixes: ["pi"]
+                )
             }
-
-            let effectiveID = sessionID ?? fileURL.deletingPathExtension().lastPathComponent
-            guard !effectiveID.isEmpty, seen.insert(effectiveID).inserted else { continue }
-
-            let finalTitle = explicitTitle ?? firstPrompt
-            guard finalTitle != nil else { continue }
-
-            let entry = AgentSessionHelpers.makeAgentEntry(
-                sourceID: id,
-                sourceDisplayName: displayName,
-                sessionID: effectiveID,
-                rawTitle: finalTitle,
-                workingDirectory: cwd,
-                transcriptPath: fileURL.path,
-                lastOpened: max(lastOpened ?? .distantPast, modDate),
-                searchAliases: searchAliases,
-                searchPrefixes: ["pi"]
-            )
-            results.append(entry)
-            if results.count >= limit { break }
+            if let entry {
+                results.append(entry)
+                if results.count >= limit { break }
+            }
         }
 
         return results

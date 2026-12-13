@@ -8,14 +8,22 @@ public final class ShellPathResolver: @unchecked Sendable {
 
     private let lock = NSLock()
     private var cachedDirectories: [String]?
+    private static let diskCacheTTL: TimeInterval = 6 * 60 * 60
 
     private init() {}
 
-    public func refresh() {
+    public func refresh(force: Bool = true) {
+        if !force, let diskCached = loadDiskCache() {
+            lock.lock()
+            cachedDirectories = diskCached
+            lock.unlock()
+            return
+        }
         let resolved = computeSearchDirectories()
         lock.lock()
         cachedDirectories = resolved
         lock.unlock()
+        saveDiskCache(resolved)
     }
 
     public func searchDirectories() -> [String] {
@@ -26,11 +34,50 @@ public final class ShellPathResolver: @unchecked Sendable {
         }
         lock.unlock()
 
+        if let diskCached = loadDiskCache() {
+            lock.lock()
+            cachedDirectories = diskCached
+            lock.unlock()
+            return diskCached
+        }
+
         let resolved = computeSearchDirectories()
         lock.lock()
         cachedDirectories = resolved
         lock.unlock()
+        saveDiskCache(resolved)
         return resolved
+    }
+
+    private struct DiskCachePayload: Codable {
+        let updatedAt: Date
+        let directories: [String]
+    }
+
+    private func diskCacheURL() -> URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let dir = base.appendingPathComponent("OmniHistory", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("shell-path-cache.json")
+    }
+
+    private func loadDiskCache() -> [String]? {
+        let url = diskCacheURL()
+        guard let data = try? Data(contentsOf: url),
+              let payload = try? JSONDecoder().decode(DiskCachePayload.self, from: data),
+              !payload.directories.isEmpty,
+              Date().timeIntervalSince(payload.updatedAt) < Self.diskCacheTTL else {
+            return nil
+        }
+        return payload.directories
+    }
+
+    private func saveDiskCache(_ directories: [String]) {
+        guard !directories.isEmpty else { return }
+        let payload = DiskCachePayload(updatedAt: Date(), directories: directories)
+        guard let data = try? JSONEncoder().encode(payload) else { return }
+        try? data.write(to: diskCacheURL(), options: .atomic)
     }
 
     public func resolveExecutable(named name: String) -> String? {
