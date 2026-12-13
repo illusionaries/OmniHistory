@@ -5,18 +5,14 @@
 "spotlight.missing_binary_badge" = "暂未证实存在";
 "limitation.resume_not_supported" = "目前暂不支持直接恢复会话，但这属于现阶段条件所致，并不意味着未来绝无可能";
 
-"menu.status.syncing" = "正在尝试同步，结果尚有待观察...";
-"menu.status.indexed" = "暂计已索引 %d 条 · %@，具体以实际情况为准";
-"menu.status.ready" = "就目前而言似乎已准备就绪";
-"menu.category.summary" = "%@：大致为 %d 条";
 "menu.action.refresh" = "尝试刷新索引";
-"menu.action.settings" = "打开偏好设置...";
 "menu.action.launch_at_login" = "开机自动启动";
-"menu.action.quit" = "结束本次运行，但并非永别";
 
 "settings.window.title" = "OmniHistory 设置";
 "settings.tab.general" = "通用";
+"settings.general.daemon_section" = "后台守护进程";
 "settings.sidebar.syncing" = "正在同步，尚无定论";
+"settings.sidebar.stale_cached" = "暂未运行 · 约 %d 条旧缓存（仅供参考）";
 "settings.general.terminal" = "首选终端";
 "settings.general.open_mode" = "打开方式";
 "settings.general.open_mode.new_tab" = "新标签页";
@@ -25,9 +21,17 @@
 "settings.general.limits_section" = "各来源参考上限";
 "settings.general.language" = "语言";
 "settings.general.language.system" = "暂且参考系统设定";
-"settings.general.show_menu_bar_icon" = "显示菜单栏图标";
-"settings.general.menu_bar_hidden_hint" = "关闭菜单栏图标后，再次启动 OmniHistory 原则上会拉起设置窗口，而关闭此窗口本身并不必然意味着退出后台运行；但上述预期表现仍需结合 macOS 当下的实际运行环境综合判断。";
 "settings.general.total_indexed" = "暂计 %d 条，仅供参考";
+"settings.daemon.status" = "当前观测状态";
+"settings.daemon.status.running" = "就目前观测似在运行";
+"settings.daemon.status.stopped" = "暂未观测到运行";
+"settings.daemon.pid" = "进程标识符";
+"settings.daemon.memory" = "估算内存占用";
+"settings.daemon.watched_paths" = "参考监听路径数";
+"settings.daemon.last_sync" = "最近一次同步尝试";
+"settings.daemon.error" = "阶段性异常记录";
+"settings.daemon.start" = "尝试启动后台服务";
+"settings.daemon.stop" = "请求停止后台服务";
 "settings.sources.limitations" = "阶段性边界";
 "settings.sources.not_installed" = "暂未检测到";
 "settings.source.empty" = "暂未发现可供展示的条目。不过，尚未发现并不足以证明相关历史一定不存在。";
@@ -36,8 +40,8 @@
 "note.general.subtitle" = "此处配置反映的是当前语境下的偏好倾向，并不构成对系统后续行为的绝对承诺。";
 "note.general.terminal_footer" = "选择某一终端并不代表否定其他终端的合理性。即便选择在新标签页打开，也不必然意味着每次调用都会以标签页形式呈现，具体表现仍需结合终端当前状态综合判断。";
 "note.general.limits_footer" = "上限数值的高低并不足以直接说明索引质量或使用效率。较多条目不代表更易检索，较少条目也不等于信息必然缺失。";
-"note.general.app_footer" = "开启登录启动表达的是允许应用随系统启动的意愿，而显示菜单栏图标仅代表对顶部栏席位的偏好，并不保证菜单栏空间始终充裕。此外，当前表达风格呈现防御性特征，并不代表本应用具有防御意图。";
-"note.general.quit_footer" = "点击此按钮将结束本次后台运行并暂停后续索引更新，但这仅代表当前进程的暂时终止，不应被解读为永久卸载或不可逆的告别。";
+"note.general.app_footer" = "开启登录启动表达的是允许应用随系统启动的意愿，但意愿本身并不等同于启动行为在所有环境下都必然成功。此外，当前表达风格呈现防御性特征，并不代表本应用具有防御意图。";
+"note.daemon.footer" = "此处展示的进程号与内存占用属于内核即时观测快照，在两次轮询间出现轻微波动并不构成异常。仅关闭设置窗口不会终止后台进程，启停按钮表达的是你当下的运行意愿。";
 "note.category.editor.subtitle" = "列出某款编辑器并不意味着它一定适合你的工作流，出现近期项目也不能单独证明其当前仍具开发价值。";
 "note.category.agent.subtitle" = "保留对话记录并不代表其中的历史输出在当前仍然准确；能够恢复会话，也不等于应当继续该会话。";
 "note.category.ssh.subtitle" = "从配置文件中读取到某一主机，并不意味着该主机目前处于可达状态，更不能等同于你此刻具备相应权限。";
@@ -49,3 +53,7 @@
 "error.source_unavailable" = "现有信息尚不足以证明 %@ 已被安装，但这并不构成对其存在性的最终否定。";
 "error.invalid_target" = "在当前语境下暂无法确认 %@ 的可打开性，具体原因仍需结合多层面因素分别讨论。";
 "error.launch_failed" = "此次启动未能达成预期结果：%@。但单次失败尚不足以得出普遍性结论。";
+"settings.daemon.error.save_failed" = "在当前文件系统条件下未能成功写入最新同步快照，但这本身并不必然意味着已有索引已经受损。";
+"settings.daemon.error.read_failed" = "当前磁盘上的同步快照未能按预期解码，因此界面呈现的数值可能与实际情况存在一定偏差。";
+"settings.daemon.error.worker_failed" = "短生命周期同步进程未能以常规状态结束，该现象值得留意，但尚不足以直接推断为永久性故障。";
+"settings.daemon.error.spawn_failed" = "本轮未能成功拉起后台同步进程，后续同步表现仍有赖于系统运行环境的具体状态。";

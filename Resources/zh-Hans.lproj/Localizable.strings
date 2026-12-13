@@ -5,18 +5,14 @@
 "spotlight.missing_binary_badge" = "缺失 App/CLI";
 "limitation.resume_not_supported" = "暂不支持恢复会话";
 
-"menu.status.syncing" = "同步中...";
-"menu.status.indexed" = "已索引 %d 条 · %@";
-"menu.status.ready" = "就绪";
-"menu.category.summary" = "%@：%d";
 "menu.action.refresh" = "刷新索引";
-"menu.action.settings" = "设置...";
 "menu.action.launch_at_login" = "开机自动启动";
-"menu.action.quit" = "退出 OmniHistory";
 
 "settings.window.title" = "OmniHistory 设置";
 "settings.tab.general" = "通用";
+"settings.general.daemon_section" = "后台服务";
 "settings.sidebar.syncing" = "同步中...";
+"settings.sidebar.stale_cached" = "已暂停 · 缓存 %d 条";
 "settings.general.terminal" = "终端";
 "settings.general.open_mode" = "打开方式";
 "settings.general.open_mode.new_tab" = "新标签页";
@@ -25,9 +21,17 @@
 "settings.general.limits_section" = "每个来源的索引上限";
 "settings.general.language" = "语言";
 "settings.general.language.system" = "跟随系统";
-"settings.general.show_menu_bar_icon" = "显示菜单栏图标";
-"settings.general.menu_bar_hidden_hint" = "再次打开 OmniHistory 可重新打开设置。";
 "settings.general.total_indexed" = "已索引 %d 条";
+"settings.daemon.status" = "状态";
+"settings.daemon.status.running" = "运行中";
+"settings.daemon.status.stopped" = "已停止";
+"settings.daemon.pid" = "PID";
+"settings.daemon.memory" = "内存占用";
+"settings.daemon.watched_paths" = "监听路径";
+"settings.daemon.last_sync" = "上次同步";
+"settings.daemon.error" = "错误";
+"settings.daemon.start" = "启动后台服务";
+"settings.daemon.stop" = "停止后台服务";
 "settings.sources.limitations" = "当前限制";
 "settings.sources.not_installed" = "未安装";
 "settings.source.empty" = "暂无索引记录";
@@ -37,7 +41,7 @@
 "note.general.terminal_footer" = "";
 "note.general.limits_footer" = "";
 "note.general.app_footer" = "";
-"note.general.quit_footer" = "";
+"note.daemon.footer" = "";
 "note.category.editor.subtitle" = "";
 "note.category.agent.subtitle" = "";
 "note.category.ssh.subtitle" = "";
@@ -49,3 +53,7 @@
 "error.source_unavailable" = "未安装 %@。";
 "error.invalid_target" = "无法打开目标：%@";
 "error.launch_failed" = "启动失败：%@";
+"settings.daemon.error.save_failed" = "保存同步状态失败。";
+"settings.daemon.error.read_failed" = "读取同步状态失败。";
+"settings.daemon.error.worker_failed" = "后台同步任务异常退出。";
+"settings.daemon.error.spawn_failed" = "启动同步任务失败。";

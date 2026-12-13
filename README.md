@@ -16,7 +16,7 @@
 
 ---
 
-A lightweight native macOS menu bar utility that indexes recent history from **code editors**, **AI coding agents**, and **SSH hosts** directly into **Apple Spotlight** using **Core Spotlight (`CSSearchableIndex`)**.
+A lightweight native macOS background utility that indexes recent history from **code editors**, **AI coding agents**, and **SSH hosts** directly into **Apple Spotlight** using **Core Spotlight (`CSSearchableIndex`)**.
 
 Search anything with `⌘ Space` and jump straight back into your workspace, resume an AI agent session in your preferred terminal, or connect to an SSH host.
 
@@ -25,7 +25,7 @@ Search anything with `⌘ Space` and jump straight back into your workspace, res
 - **Native Spotlight Integration**: Uses `CSSearchableIndex.default()` with tiered ranking (Editors `80–100` > SSH Hosts `75–95` > Coding Agents `60–85`), exact-match titles, incremental diff updates (preserving Spotlight engagement learning), click-through `touch`, and short trigger prefixes (`vs`, `vsc`, `zed`, `claude`, `cc`, `codex`, `oc`, `agy`, `pi`, `omp`, `ssh`).
 - **Full Login-Shell PATH Detection**: Automatically resolves your login-shell `PATH` (Homebrew, `~/.local/bin`, `~/.bun/bin`, nvm, cargo, etc.) to accurately detect CLI agents. When local history exists without an installed binary, items remain searchable with an explicit `[App/CLI Missing]` badge.
 - **Preferred Terminal Launcher (New Tab or New Window)**: Auto-detects Ghostty, kitty, iTerm2, WezTerm, Warp, Alacritty, and Terminal.app. Supports opening sessions in a **New Tab** (Ghostty native AppleScript, iTerm2, kitty remote control, WezTerm CLI, Terminal.app) or a **New Window**.
-- **Pure SwiftUI Menu Bar & Native Settings (`⌘,`)**: Lightweight `MenuBarExtra` paired with a native macOS sidebar Settings window (with Liquid Glass chrome on macOS 26+) to toggle sources, inspect & search indexed entries per source, adjust per-source limits, choose your preferred terminal & open mode, switch UI languages live, and configure Launch at Login (`SMAppService`).
+- **Ultra-Lightweight Background Daemon (~3–5 MB) & Native Settings**: Runs as a headless watcher daemon in the background (spawning ephemeral sync workers while the Settings GUI exits when closed), paired with a native SwiftUI sidebar Settings window (with Liquid Glass chrome on macOS 26+) to inspect live daemon status, start/stop background indexing, toggle sources, browse & search indexed entries per source, adjust per-source limits, choose your preferred terminal & open mode, switch UI languages live, and configure Launch at Login (`SMAppService`).
 - **Multilingual Support**: Ships with native macOS `.lproj` localizations (`en`, `zh-Hans`, `zh-Hant`, `ja`) with live in-app language switching plus bilingual Spotlight search keywords.
 - **Extensible `HistoryProvider` Protocol**: Clean protocol-oriented architecture ready for new editors, agents, or any local history source.
 

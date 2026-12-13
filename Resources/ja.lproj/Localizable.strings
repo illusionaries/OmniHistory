@@ -5,18 +5,14 @@
 "spotlight.missing_binary_badge" = "App/CLI 未検出";
 "limitation.resume_not_supported" = "セッション再開は未対応";
 
-"menu.status.syncing" = "同期中...";
-"menu.status.indexed" = "%d 件登録済み · %@";
-"menu.status.ready" = "準備完了";
-"menu.category.summary" = "%@: %d";
 "menu.action.refresh" = "更新";
-"menu.action.settings" = "設定...";
 "menu.action.launch_at_login" = "ログイン時に自動起動";
-"menu.action.quit" = "OmniHistory を終了";
 
 "settings.window.title" = "OmniHistory 設定";
 "settings.tab.general" = "一般";
+"settings.general.daemon_section" = "デーモン";
 "settings.sidebar.syncing" = "同期中...";
+"settings.sidebar.stale_cached" = "停止中 · %d 件キャッシュ";
 "settings.general.terminal" = "ターミナル";
 "settings.general.open_mode" = "開き方";
 "settings.general.open_mode.new_tab" = "新しいタブ";
@@ -25,9 +21,17 @@
 "settings.general.limits_section" = "ソースごとの登録上限";
 "settings.general.language" = "言語";
 "settings.general.language.system" = "システムに従う";
-"settings.general.show_menu_bar_icon" = "メニューバーアイコンを表示";
-"settings.general.menu_bar_hidden_hint" = "再度 OmniHistory を起動すると設定が開きます。";
 "settings.general.total_indexed" = "%d 件登録済み";
+"settings.daemon.status" = "ステータス";
+"settings.daemon.status.running" = "実行中";
+"settings.daemon.status.stopped" = "停止中";
+"settings.daemon.pid" = "PID";
+"settings.daemon.memory" = "メモリ";
+"settings.daemon.watched_paths" = "監視パス";
+"settings.daemon.last_sync" = "最終同期";
+"settings.daemon.error" = "エラー";
+"settings.daemon.start" = "バックグラウンドを開始";
+"settings.daemon.stop" = "バックグラウンドを停止";
 "settings.sources.limitations" = "現在の制限";
 "settings.sources.not_installed" = "未インストール";
 "settings.source.empty" = "登録項目なし";
@@ -37,7 +41,7 @@
 "note.general.terminal_footer" = "";
 "note.general.limits_footer" = "";
 "note.general.app_footer" = "";
-"note.general.quit_footer" = "";
+"note.daemon.footer" = "";
 "note.category.editor.subtitle" = "";
 "note.category.agent.subtitle" = "";
 "note.category.ssh.subtitle" = "";
@@ -49,3 +53,7 @@
 "error.source_unavailable" = "%@ はインストールされていません。";
 "error.invalid_target" = "対象を開けません: %@";
 "error.launch_failed" = "起動に失敗しました: %@";
+"settings.daemon.error.save_failed" = "同期状態の保存に失敗しました。";
+"settings.daemon.error.read_failed" = "同期状態の読み込みに失敗しました。";
+"settings.daemon.error.worker_failed" = "バックグラウンド同期ワーカーが失敗しました。";
+"settings.daemon.error.spawn_failed" = "同期ワーカーの起動に失敗しました。";

@@ -5,18 +5,14 @@
 "spotlight.missing_binary_badge" = "App/CLI Missing";
 "limitation.resume_not_supported" = "Session resume not supported";
 
-"menu.status.syncing" = "Syncing...";
-"menu.status.indexed" = "%d indexed · %@";
-"menu.status.ready" = "Ready";
-"menu.category.summary" = "%@: %d";
 "menu.action.refresh" = "Refresh";
-"menu.action.settings" = "Settings...";
 "menu.action.launch_at_login" = "Launch at Login";
-"menu.action.quit" = "Quit OmniHistory";
 
 "settings.window.title" = "OmniHistory Settings";
 "settings.tab.general" = "General";
+"settings.general.daemon_section" = "Daemon";
 "settings.sidebar.syncing" = "Syncing...";
+"settings.sidebar.stale_cached" = "Paused · %d cached";
 "settings.general.terminal" = "Terminal";
 "settings.general.open_mode" = "Open In";
 "settings.general.open_mode.new_tab" = "New Tab";
@@ -25,9 +21,17 @@
 "settings.general.limits_section" = "Items per Source";
 "settings.general.language" = "Language";
 "settings.general.language.system" = "Follow System";
-"settings.general.show_menu_bar_icon" = "Show Menu Bar Icon";
-"settings.general.menu_bar_hidden_hint" = "Launch OmniHistory again to reopen Settings.";
 "settings.general.total_indexed" = "%d indexed";
+"settings.daemon.status" = "Status";
+"settings.daemon.status.running" = "Running";
+"settings.daemon.status.stopped" = "Stopped";
+"settings.daemon.pid" = "PID";
+"settings.daemon.memory" = "Memory";
+"settings.daemon.watched_paths" = "Watched Paths";
+"settings.daemon.last_sync" = "Last Sync";
+"settings.daemon.error" = "Error";
+"settings.daemon.start" = "Start Daemon";
+"settings.daemon.stop" = "Stop Daemon";
 "settings.sources.limitations" = "Current Limitations";
 "settings.sources.not_installed" = "Not Installed";
 "settings.source.empty" = "No indexed items";
@@ -37,7 +41,7 @@
 "note.general.terminal_footer" = "";
 "note.general.limits_footer" = "";
 "note.general.app_footer" = "";
-"note.general.quit_footer" = "";
+"note.daemon.footer" = "";
 "note.category.editor.subtitle" = "";
 "note.category.agent.subtitle" = "";
 "note.category.ssh.subtitle" = "";
@@ -49,3 +53,7 @@
 "error.source_unavailable" = "%@ is not installed.";
 "error.invalid_target" = "Cannot open target: %@";
 "error.launch_failed" = "Failed to launch: %@";
+"settings.daemon.error.save_failed" = "Failed to save sync state.";
+"settings.daemon.error.read_failed" = "Failed to read sync state.";
+"settings.daemon.error.worker_failed" = "Background sync worker failed.";
+"settings.daemon.error.spawn_failed" = "Failed to start sync worker.";

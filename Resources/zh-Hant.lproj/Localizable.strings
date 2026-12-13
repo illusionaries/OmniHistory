@@ -5,18 +5,14 @@
 "spotlight.missing_binary_badge" = "缺少 App/CLI";
 "limitation.resume_not_supported" = "暫不支援恢復工作階段";
 
-"menu.status.syncing" = "同步中...";
-"menu.status.indexed" = "已索引 %d 筆 · %@";
-"menu.status.ready" = "就緒";
-"menu.category.summary" = "%@：%d";
 "menu.action.refresh" = "重新整理索引";
-"menu.action.settings" = "設定...";
 "menu.action.launch_at_login" = "登入時自動啟動";
-"menu.action.quit" = "結束 OmniHistory";
 
 "settings.window.title" = "OmniHistory 設定";
 "settings.tab.general" = "一般";
+"settings.general.daemon_section" = "背景服務";
 "settings.sidebar.syncing" = "同步中...";
+"settings.sidebar.stale_cached" = "已暫停 · 快取 %d 筆";
 "settings.general.terminal" = "終端機";
 "settings.general.open_mode" = "開啟方式";
 "settings.general.open_mode.new_tab" = "新分頁";
@@ -25,9 +21,17 @@
 "settings.general.limits_section" = "每個來源的索引上限";
 "settings.general.language" = "語言";
 "settings.general.language.system" = "跟隨系統";
-"settings.general.show_menu_bar_icon" = "顯示選單列圖示";
-"settings.general.menu_bar_hidden_hint" = "再次開啟 OmniHistory 可重新開啟設定。";
 "settings.general.total_indexed" = "已索引 %d 筆";
+"settings.daemon.status" = "狀態";
+"settings.daemon.status.running" = "執行中";
+"settings.daemon.status.stopped" = "已停止";
+"settings.daemon.pid" = "PID";
+"settings.daemon.memory" = "記憶體占用";
+"settings.daemon.watched_paths" = "監聽路徑";
+"settings.daemon.last_sync" = "上次同步";
+"settings.daemon.error" = "錯誤";
+"settings.daemon.start" = "啟動背景服務";
+"settings.daemon.stop" = "停止背景服務";
 "settings.sources.limitations" = "目前限制";
 "settings.sources.not_installed" = "未安裝";
 "settings.source.empty" = "尚無索引記錄";
@@ -37,7 +41,7 @@
 "note.general.terminal_footer" = "";
 "note.general.limits_footer" = "";
 "note.general.app_footer" = "";
-"note.general.quit_footer" = "";
+"note.daemon.footer" = "";
 "note.category.editor.subtitle" = "";
 "note.category.agent.subtitle" = "";
 "note.category.ssh.subtitle" = "";
@@ -49,3 +53,7 @@
 "error.source_unavailable" = "尚未安裝 %@。";
 "error.invalid_target" = "無法開啟目標：%@";
 "error.launch_failed" = "啟動失敗：%@";
+"settings.daemon.error.save_failed" = "儲存同步狀態失敗。";
+"settings.daemon.error.read_failed" = "讀取同步狀態失敗。";
+"settings.daemon.error.worker_failed" = "背景同步工作異常結束。";
+"settings.daemon.error.spawn_failed" = "啟動同步工作失敗。";

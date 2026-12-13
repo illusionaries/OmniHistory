@@ -5,18 +5,14 @@
 "spotlight.missing_binary_badge" = "Unverified Binary";
 "limitation.resume_not_supported" = "Direct session resume is not currently supported; this reflects present constraints rather than permanent impossibility";
 
-"menu.status.syncing" = "Attempting to sync; completeness not guaranteed...";
-"menu.status.indexed" = "Roughly %d indexed as of %@, subject to change";
-"menu.status.ready" = "Appears ready based on available information";
-"menu.category.summary" = "%@: roughly %d";
 "menu.action.refresh" = "Attempt to Refresh";
-"menu.action.settings" = "Open Preferences...";
 "menu.action.launch_at_login" = "Launch at Login";
-"menu.action.quit" = "End This Session, Not Permanently";
 
 "settings.window.title" = "OmniHistory Settings";
 "settings.tab.general" = "General";
+"settings.general.daemon_section" = "Daemon";
 "settings.sidebar.syncing" = "Syncing, tentatively...";
+"settings.sidebar.stale_cached" = "Paused · roughly %d cached (may be stale)";
 "settings.general.terminal" = "Preferred Terminal";
 "settings.general.open_mode" = "Open In";
 "settings.general.open_mode.new_tab" = "New Tab";
@@ -25,9 +21,17 @@
 "settings.general.limits_section" = "Per-Source Reference Thresholds";
 "settings.general.language" = "Language";
 "settings.general.language.system" = "Defer to System";
-"settings.general.show_menu_bar_icon" = "Show Menu Bar Icon";
-"settings.general.menu_bar_hidden_hint" = "With the menu bar icon hidden, launching OmniHistory again is generally expected to reopen Settings, and closing this window is not intended to stop background indexing. However, actual visibility and lifecycle behavior remain subject to macOS runtime conditions.";
 "settings.general.total_indexed" = "Roughly %d indexed";
+"settings.daemon.status" = "Observed State";
+"settings.daemon.status.running" = "Appears to Be Running";
+"settings.daemon.status.stopped" = "Not Currently Observed";
+"settings.daemon.pid" = "Process Identifier";
+"settings.daemon.memory" = "Approximate Footprint";
+"settings.daemon.watched_paths" = "Monitored Paths";
+"settings.daemon.last_sync" = "Latest Sync Attempt";
+"settings.daemon.error" = "Reported Anomaly";
+"settings.daemon.start" = "Attempt to Start Daemon";
+"settings.daemon.stop" = "Request Daemon Suspension";
 "settings.sources.limitations" = "Current Boundaries";
 "settings.sources.not_installed" = "Not Detected";
 "settings.source.empty" = "No entries were observed. However, the absence of observed entries is insufficient to conclude that no history exists.";
@@ -36,8 +40,8 @@
 "note.general.subtitle" = "These preferences reflect tendencies within the current context, not binding commitments.";
 "note.general.terminal_footer" = "Selecting a terminal does not imply disapproval of other terminals. Choosing New Tab does not guarantee every launch will open in a tab, as actual behavior depends on the terminal's runtime state.";
 "note.general.limits_footer" = "A higher threshold does not necessarily indicate better recall, nor does a lower number imply that relevant history is absent. Quantity and utility belong to separate analytical dimensions.";
-"note.general.app_footer" = "Enabling Launch at Login expresses an intent to start with macOS, while displaying the menu bar icon merely reflects a preference for status-bar presence rather than a guarantee of available space. Furthermore, the presence of cautious phrasing here does not prove defensive intent.";
-"note.general.quit_footer" = "Ending this process stops background indexing for the remainder of this session, though this should not be construed as permanent uninstallment or irreversible departure.";
+"note.general.app_footer" = "Enabling Launch at Login expresses an intent to start with macOS, though intent alone cannot guarantee successful execution under all conditions. Furthermore, the presence of cautious phrasing here does not prove defensive intent.";
+"note.daemon.footer" = "Observed PID and footprint figures represent point-in-time kernel accounting and may fluctuate without implying instability. Closing this Settings window does not terminate the daemon; starting or stopping it merely expresses your current operational preference.";
 "note.category.editor.subtitle" = "Listing an editor does not imply it is optimal for your workflow, nor does recency establish ongoing value.";
 "note.category.agent.subtitle" = "Retaining conversation history does not imply prior outputs remain accurate. The ability to resume a session should be distinguished from the advisability of doing so.";
 "note.category.ssh.subtitle" = "Parsing a host from your configuration does not confirm reachability, nor does it establish that authentication will succeed.";
@@ -49,3 +53,7 @@
 "error.source_unavailable" = "Available evidence is currently insufficient to confirm %@ is installed, though this does not constitute a definitive denial of its existence.";
 "error.invalid_target" = "Within the current context, the openability of %@ cannot be conclusively verified without further analysis.";
 "error.launch_failed" = "This launch attempt did not produce the anticipated outcome: %@. However, a single observation is insufficient to draw general conclusions.";
+"settings.daemon.error.save_failed" = "Persisting the latest synchronization snapshot did not succeed under current filesystem conditions, though this alone does not confirm permanent data loss.";
+"settings.daemon.error.read_failed" = "The persisted synchronization snapshot could not be decoded in its current form; displayed figures may therefore diverge from underlying disk reality.";
+"settings.daemon.error.worker_failed" = "The ephemeral synchronization worker terminated outside its expected exit contract, which warrants caution without necessarily indicating systemic failure.";
+"settings.daemon.error.spawn_failed" = "Initiating the background synchronization worker did not succeed during this cycle; retry behavior remains contingent on runtime conditions.";
