@@ -8,7 +8,6 @@ public struct ZedChannel: Sendable {
     public let bundleIdentifiers: [String]
     public let fallbackAppNames: [String]
     public let dbSubfolderName: String
-    public let isSecondaryWhenMissing: Bool
 
     public init(
         id: String,
@@ -16,8 +15,7 @@ public struct ZedChannel: Sendable {
         searchAliases: [String],
         bundleIdentifiers: [String],
         fallbackAppNames: [String],
-        dbSubfolderName: String,
-        isSecondaryWhenMissing: Bool = false
+        dbSubfolderName: String
     ) {
         self.id = id
         self.displayName = displayName
@@ -25,7 +23,6 @@ public struct ZedChannel: Sendable {
         self.bundleIdentifiers = bundleIdentifiers
         self.fallbackAppNames = fallbackAppNames
         self.dbSubfolderName = dbSubfolderName
-        self.isSecondaryWhenMissing = isSecondaryWhenMissing
     }
 }
 
@@ -39,7 +36,6 @@ public struct ZedProvider: HistoryProvider {
     public var searchAliases: [String] { channel.searchAliases }
     public var supportedBundleIdentifiers: [String] { channel.bundleIdentifiers }
     public var fallbackAppNames: [String] { channel.fallbackAppNames }
-    public var isSecondaryWhenMissing: Bool { channel.isSecondaryWhenMissing }
 
     public init(channel: ZedChannel, zedAppSupportPath: String? = nil) {
         self.channel = channel
@@ -67,8 +63,7 @@ public struct ZedProvider: HistoryProvider {
                 searchAliases: ["zed preview", "zed"],
                 bundleIdentifiers: ["dev.zed.Zed-Preview"],
                 fallbackAppNames: ["Zed Preview"],
-                dbSubfolderName: "0-preview",
-                isSecondaryWhenMissing: true
+                dbSubfolderName: "0-preview"
             ))
         ]
     }

@@ -1,3 +1,4 @@
+import CoreSpotlight
 import Foundation
 import SQLite3
 import XCTest
@@ -262,7 +263,7 @@ final class OmniHistoryTests: XCTestCase {
         let suiteName = "OmniHistoryTest-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        let prefs = PreferencesStore(defaults: defaults, cacheDirectoryURL: tempDir)
+        let prefs = PreferencesStore(defaults: defaults)
 
         let entry = HistoryEntry(
             sourceID: "ghost-agent", sourceDisplayName: "Ghost Agent", category: .codingAgent,
@@ -324,19 +325,15 @@ final class OmniHistoryTests: XCTestCase {
         coordinator.setAppLanguage(.system)
         XCTAssertEqual(L10n.currentLanguage, .system)
 
-        // Menu bar icon is visible by default and persists toggles
-        XCTAssertTrue(prefs.showMenuBarIcon)
-        XCTAssertTrue(coordinator.showMenuBarIcon)
-        coordinator.setShowMenuBarIcon(false)
-        XCTAssertFalse(prefs.showMenuBarIcon)
-        XCTAssertFalse(coordinator.showMenuBarIcon)
-        coordinator.setShowMenuBarIcon(true)
-        XCTAssertTrue(prefs.showMenuBarIcon)
-        XCTAssertTrue(coordinator.showMenuBarIcon)
-
         // Cached entries preserve indexing order for source inspection
         let cached = coordinator.cachedEntries(forSource: "ghost-agent")
         XCTAssertEqual(cached.map(\.id), [entry.id])
+
+        // Snapshot captures full read-only state for GUI presentation
+        let snapshot = coordinator.makeSnapshot()
+        XCTAssertEqual(snapshot.sources.count, 2)
+        XCTAssertEqual(snapshot.entriesBySource["ghost-agent"]?.map(\.id), [entry.id])
+        XCTAssertEqual(snapshot.entry(forID: entry.id)?.id, entry.id)
     }
 
     func testLocalizationFilesParity() throws {
@@ -368,16 +365,255 @@ final class OmniHistoryTests: XCTestCase {
             XCTAssertEqual(keySets[locale], baseKeys, "Key mismatch between en and \(locale)")
         }
     }
+
+    func testDaemonLockExclusivity() throws {
+        let lockURL = tempDir.appendingPathComponent("daemon.lock")
+        let syncLockURL = tempDir.appendingPathComponent("sync.lock")
+        let stateURL = tempDir.appendingPathComponent("state.json")
+        XCTAssertFalse(DaemonController.isDaemonRunning(lockURL: lockURL))
+        XCTAssertFalse(DaemonController.isSyncRunning(lockURL: syncLockURL))
+        XCTAssertNil(DaemonController.loadWatchPaths(from: stateURL))
+        XCTAssertFalse(DaemonController.currentStatus(lockURL: lockURL, syncLockURL: syncLockURL, stateURL: stateURL).isRunning)
+
+        let snapshot = DaemonSnapshot(watchPaths: ["/tmp/a", "/tmp/b"])
+        try DaemonController.saveSnapshot(snapshot, to: stateURL)
+        XCTAssertEqual(DaemonController.loadSnapshot(from: stateURL), snapshot)
+        XCTAssertEqual(DaemonController.loadWatchPaths(from: stateURL), ["/tmp/a", "/tmp/b"])
+        XCTAssertEqual(DaemonController.currentStatus(lockURL: lockURL, syncLockURL: syncLockURL, stateURL: stateURL).watchedPathCount, 2)
+
+        // Empty watchPaths must decode as [] (not nil) so watcher tears down sources
+        try DaemonController.saveSnapshot(DaemonSnapshot(watchPaths: []), to: stateURL)
+        XCTAssertEqual(DaemonController.loadWatchPaths(from: stateURL), [])
+
+        let firstLock = DaemonController.acquireLock(at: lockURL)
+        XCTAssertNotNil(firstLock)
+        XCTAssertTrue(DaemonController.isDaemonRunning(lockURL: lockURL))
+        XCTAssertNil(DaemonController.acquireLock(at: lockURL))
+
+        let syncLock = DaemonController.acquireSyncLock(at: syncLockURL)
+        XCTAssertNotNil(syncLock)
+        XCTAssertTrue(DaemonController.isSyncRunning(lockURL: syncLockURL))
+        syncLock?.release()
+        XCTAssertFalse(DaemonController.isSyncRunning(lockURL: syncLockURL))
+
+        firstLock?.release()
+        XCTAssertFalse(DaemonController.isDaemonRunning(lockURL: lockURL))
+
+        let secondLock = DaemonController.acquireLock(at: lockURL)
+        XCTAssertNotNil(secondLock)
+        secondLock?.release()
+    }
+
+    @MainActor
+    func testLegacyCacheMigrationRemovesStaleSpotlightItems() async throws {
+        let legacyURL = tempDir.appendingPathComponent("indexed-history.json")
+        let entryA = HistoryEntry(
+            sourceID: "ghost-agent", sourceDisplayName: "Ghost Agent", category: .codingAgent,
+            title: "Session A", subtitle: "~/a", kind: .agentSession,
+            target: .agentSession(sessionID: "a", workingDirectory: "/tmp", transcriptPath: nil)
+        )
+        let entryB = HistoryEntry(
+            sourceID: "ghost-agent", sourceDisplayName: "Ghost Agent", category: .codingAgent,
+            title: "Session B", subtitle: "~/b", kind: .agentSession,
+            target: .agentSession(sessionID: "b", workingDirectory: "/tmp", transcriptPath: nil)
+        )
+        try JSONEncoder().encode([entryA, entryB]).write(to: legacyURL, options: .atomic)
+
+        let migrated = DaemonController.loadLegacyEntriesBySource(from: legacyURL)
+        XCTAssertEqual(migrated?["ghost-agent"]?.map(\.id), [entryA.id, entryB.id])
+
+        let mockIndexer = MockSearchIndexer()
+        let suiteName = "OmniHistoryMigrationTest-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let provider = FakeHistoryProvider(
+            id: "ghost-agent",
+            displayName: "Ghost Agent",
+            category: .codingAgent,
+            availability: SourceAvailability(state: .available, hasLocalHistory: true),
+            entries: [entryA]
+        )
+        let coordinator = SyncCoordinator(
+            providers: [provider],
+            preferences: PreferencesStore(defaults: defaults),
+            indexer: mockIndexer,
+            previousEntriesBySource: migrated ?? [:]
+        )
+        coordinator.detectAll(refreshShellPath: false)
+        await coordinator.syncAll()
+
+        let deletedStale = await mockIndexer.lastStaleIDs(for: "ghost-agent")
+        XCTAssertEqual(deletedStale, [entryB.id])
+        XCTAssertEqual(coordinator.makeSnapshot().entriesBySource["ghost-agent"]?.map(\.id), [entryA.id])
+    }
+
+    @MainActor
+    func testIndexerFailureDoesNotReportFalseIndexedCount() async {
+        let failingIndexer = MockSearchIndexer(shouldFailIndex: true)
+        let suiteName = "OmniHistoryFailTest-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let entry = HistoryEntry(
+            sourceID: "ghost-agent", sourceDisplayName: "Ghost Agent", category: .codingAgent,
+            title: "Session A", subtitle: "~/a", kind: .agentSession,
+            target: .agentSession(sessionID: "a", workingDirectory: "/tmp", transcriptPath: nil)
+        )
+        let provider = FakeHistoryProvider(
+            id: "ghost-agent",
+            displayName: "Ghost Agent",
+            category: .codingAgent,
+            availability: SourceAvailability(state: .available, hasLocalHistory: true),
+            entries: [entry]
+        )
+        let coordinator = SyncCoordinator(
+            providers: [provider],
+            preferences: PreferencesStore(defaults: defaults),
+            indexer: failingIndexer
+        )
+        coordinator.detectAll(refreshShellPath: false)
+        await coordinator.syncAll()
+
+        XCTAssertNotNil(coordinator.lastErrorMessage)
+        XCTAssertEqual(coordinator.totalIndexedCount, 0)
+        XCTAssertEqual(coordinator.makeSnapshot().sources.first?.indexedCount, 0)
+        XCTAssertTrue(coordinator.cachedEntries(forSource: "ghost-agent").isEmpty)
+    }
+
+    func testHistoryWatcherTearsDownSourcesWhenEmpty() throws {
+        let watchedFile = tempDir.appendingPathComponent("sample.txt")
+        try "hello".write(to: watchedFile, atomically: true, encoding: .utf8)
+
+        let watcher = HistoryWatcher(debounceInterval: 0.1, fallbackInterval: 60) {}
+        watcher.updateWatchedPaths([watchedFile.path])
+        XCTAssertEqual(watcher.activeSourceCount, 1)
+
+        watcher.updateWatchedPaths([])
+        XCTAssertEqual(watcher.activeSourceCount, 0)
+        watcher.stop()
+    }
+
+    @MainActor
+    func testEntryOpenerTouchTaskCompletes() async {
+        let mockIndexer = MockSearchIndexer()
+        let suiteName = "OmniHistoryOpenerTest-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let entry = HistoryEntry(
+            sourceID: "ghost-agent", sourceDisplayName: "Ghost Agent", category: .codingAgent,
+            title: "Past session", subtitle: "~/proj", kind: .agentSession,
+            target: .agentSession(sessionID: "g1", workingDirectory: "/tmp", transcriptPath: nil)
+        )
+        let provider = FakeHistoryProvider(
+            id: "ghost-agent",
+            displayName: "Ghost Agent",
+            category: .codingAgent,
+            availability: SourceAvailability(state: .available, hasLocalHistory: true),
+            entries: [entry]
+        )
+        let result = HistoryEntryOpener.open(
+            entry: entry,
+            providers: [provider],
+            availability: provider.availability,
+            preferences: PreferencesStore(defaults: defaults),
+            indexer: mockIndexer
+        )
+        XCTAssertNotNil(result)
+        await result?.touchTask.value
+        let touched = await mockIndexer.wasTouched(entry.id)
+        XCTAssertTrue(touched)
+    }
+
+    func testSpotlightIndexerTouchTimesOutWhenCoreSpotlightHangs() async throws {
+        guard CSSearchableIndex.isIndexingAvailable() else { return }
+
+        let hangingIndex = HangingSearchableIndex(delaySeconds: 0.25)
+        let indexer = SpotlightIndexer(searchableIndex: hangingIndex, touchTimeout: 0.08)
+        let entry = HistoryEntry(
+            sourceID: "ghost",
+            sourceDisplayName: "Ghost Agent",
+            category: .codingAgent,
+            title: "Hanging touch",
+            subtitle: "/tmp/demo",
+            kind: .agentSession,
+            target: .agentSession(sessionID: "hang-1", workingDirectory: "/tmp/demo", transcriptPath: nil),
+            lastOpened: Date()
+        )
+        let context = IndexContext(
+            sourceID: "ghost",
+            appURL: nil,
+            bundledIconName: nil,
+            isMissingBinary: false
+        )
+
+        let started = Date()
+        do {
+            try await indexer.touch(entry: entry, context: context)
+            XCTFail("Expected SpotlightIndexerError.timedOut")
+        } catch let error as SpotlightIndexerError {
+            XCTAssertEqual(error, .timedOut)
+            XCTAssertLessThan(Date().timeIntervalSince(started), 0.22)
+        }
+
+        // Wait past the delayed callback to ensure late completion does not double-resume.
+        try await Task.sleep(nanoseconds: 250_000_000)
+    }
+
+    func testDaemonSyncErrorStateRoundTrip() {
+        let name = "blog.illusion.omnihistory.test.err.\(UUID().uuidString)"
+        let publisher = DaemonController.makeStatePublisher(name: name)
+        XCTAssertNotNil(publisher)
+
+        publisher?.setState(DaemonSyncError.snapshotSaveFailed.rawValue)
+        XCTAssertEqual(DaemonController.currentSyncError(name: name), .snapshotSaveFailed)
+        XCTAssertNotNil(DaemonSyncError.snapshotSaveFailed.localizedMessage)
+
+        publisher?.setState(DaemonSyncError.workerFailed.rawValue)
+        XCTAssertEqual(DaemonController.currentSyncError(name: name), .workerFailed)
+
+        publisher?.setState(DaemonSyncError.none.rawValue)
+        XCTAssertEqual(DaemonController.currentSyncError(name: name), .none)
+        publisher?.cancel()
+    }
+}
+
+private final class HangingSearchableIndex: CSSearchableIndex, @unchecked Sendable {
+    private let delaySeconds: TimeInterval
+
+    init(delaySeconds: TimeInterval) {
+        self.delaySeconds = delaySeconds
+        super.init()
+    }
+
+    override func indexSearchableItems(
+        _ items: [CSSearchableItem],
+        completionHandler: (@Sendable (Error?) -> Void)? = nil
+    ) {
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delaySeconds) {
+            completionHandler?(nil)
+        }
+    }
 }
 
 private actor MockSearchIndexer: SearchIndexer {
     private var indexed: [String: [HistoryEntry]] = [:]
+    private var staleBySource: [String: [String]] = [:]
     private var missingFlags: [String: Bool] = [:]
     private var touched: [String] = []
     private var cleared: [String] = []
+    private let shouldFailIndex: Bool
+
+    init(shouldFailIndex: Bool = false) {
+        self.shouldFailIndex = shouldFailIndex
+    }
 
     func index(entries: [HistoryEntry], staleIDs: [String], context: IndexContext) async throws {
+        if shouldFailIndex {
+            throw NSError(domain: "MockSearchIndexer", code: 1, userInfo: [NSLocalizedDescriptionKey: "Simulated failure"])
+        }
         indexed[context.sourceID] = entries
+        staleBySource[context.sourceID] = staleIDs
         missingFlags[context.sourceID] = context.isMissingBinary
     }
 
@@ -390,12 +626,12 @@ private actor MockSearchIndexer: SearchIndexer {
         cleared.append(sourceID)
     }
 
-    func clearAll() async throws {
-        indexed.removeAll()
-    }
-
     func lastMissingBinaryFlag(for sourceID: String) -> Bool? {
         missingFlags[sourceID]
+    }
+
+    func lastStaleIDs(for sourceID: String) -> [String] {
+        staleBySource[sourceID] ?? []
     }
 
     func wasTouched(_ id: String) -> Bool {

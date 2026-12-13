@@ -8,7 +8,6 @@ public struct JetBrainsProduct: Sendable {
     public let bundleIdentifiers: [String]
     public let fallbackAppNames: [String]
     public let configFolderPrefixes: [String]
-    public let isSecondaryWhenMissing: Bool
 
     public init(
         id: String,
@@ -16,8 +15,7 @@ public struct JetBrainsProduct: Sendable {
         searchAliases: [String],
         bundleIdentifiers: [String],
         fallbackAppNames: [String],
-        configFolderPrefixes: [String],
-        isSecondaryWhenMissing: Bool = true
+        configFolderPrefixes: [String]
     ) {
         self.id = id
         self.displayName = displayName
@@ -25,7 +23,6 @@ public struct JetBrainsProduct: Sendable {
         self.bundleIdentifiers = bundleIdentifiers
         self.fallbackAppNames = fallbackAppNames
         self.configFolderPrefixes = configFolderPrefixes
-        self.isSecondaryWhenMissing = isSecondaryWhenMissing
     }
 }
 
@@ -39,7 +36,6 @@ public struct JetBrainsProvider: HistoryProvider {
     public var searchAliases: [String] { product.searchAliases }
     public var supportedBundleIdentifiers: [String] { product.bundleIdentifiers }
     public var fallbackAppNames: [String] { product.fallbackAppNames }
-    public var isSecondaryWhenMissing: Bool { product.isSecondaryWhenMissing }
 
     public init(product: JetBrainsProduct, jetBrainsBasePath: String? = nil) {
         self.product = product
@@ -59,8 +55,7 @@ public struct JetBrainsProvider: HistoryProvider {
                 searchAliases: ["intellij", "idea", "jetbrains"],
                 bundleIdentifiers: ["com.jetbrains.intellij", "com.jetbrains.intellij.ce"],
                 fallbackAppNames: ["IntelliJ IDEA", "IntelliJ IDEA CE", "IntelliJ IDEA Ultimate"],
-                configFolderPrefixes: ["IntelliJIdea", "IdeaIC"],
-                isSecondaryWhenMissing: false
+                configFolderPrefixes: ["IntelliJIdea", "IdeaIC"]
             )),
             JetBrainsProvider(product: JetBrainsProduct(
                 id: "pycharm",

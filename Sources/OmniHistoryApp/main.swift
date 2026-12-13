@@ -3,6 +3,14 @@ import CoreSpotlight
 import Foundation
 import OmniHistoryCore
 
+if CommandLine.arguments.contains("--daemon") {
+    runBackgroundDaemon()
+}
+
+if CommandLine.arguments.contains("--sync-once") {
+    runSyncOnce(refreshShellPath: CommandLine.arguments.contains("--refresh-shell-path"))
+}
+
 if CommandLine.arguments.contains("--dump") {
     ShellPathResolver.shared.refresh()
     let providers = SourceRegistry.defaultProviders()
@@ -74,4 +82,4 @@ if let idx = CommandLine.arguments.firstIndex(of: "--query") {
     exit(0)
 }
 
-OmniHistoryApp.main()
+runGUIApp()

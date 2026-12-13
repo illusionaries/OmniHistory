@@ -50,7 +50,6 @@ public protocol HistoryProvider: Sendable {
 
     /// Optional bundled PNG icon name inside `Resources/Icons/<name>.png` (without `.png`).
     var bundledIconName: String? { get }
-    var isSecondaryWhenMissing: Bool { get }
     /// Non-nil when a source is temporarily disabled due to a known current limitation (e.g. cannot resume).
     var limitationReasonKey: String? { get }
 
@@ -68,7 +67,6 @@ public extension HistoryProvider {
     var fallbackAppNames: [String] { [] }
     var cliExecutableNames: [String] { [] }
     var bundledIconName: String? { nil }
-    var isSecondaryWhenMissing: Bool { false }
     var limitationReasonKey: String? { nil }
 
     func detectGUIApp() -> (url: URL, bundleID: String?)? {

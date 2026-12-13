@@ -2,34 +2,15 @@ import Foundation
 
 public final class PreferencesStore: @unchecked Sendable {
     private let defaults: UserDefaults
-    private let cacheURL: URL
-    private let lock = NSLock()
-    private var cachedEntriesByID: [String: HistoryEntry] = [:]
-    private var orderedEntryIDsBySource: [String: [String]] = [:]
 
     private static let enabledKeyPrefix = "source.enabled."
     private static let categoryLimitKeyPrefix = "indexing.limit."
     private static let preferredTerminalKey = "terminal.preferredID"
     private static let terminalOpenModeKey = "terminal.openMode"
     private static let appLanguageKey = "app.language"
-    private static let showMenuBarIconKey = "app.showMenuBarIcon"
 
-    public init(
-        defaults: UserDefaults = .standard,
-        cacheDirectoryURL: URL? = nil
-    ) {
+    public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let appSupportDir: URL
-        if let cacheDirectoryURL {
-            appSupportDir = cacheDirectoryURL
-        } else {
-            let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-                ?? URL(fileURLWithPath: NSTemporaryDirectory())
-            appSupportDir = base.appendingPathComponent("OmniHistory", isDirectory: true)
-        }
-        try? FileManager.default.createDirectory(at: appSupportDir, withIntermediateDirectories: true)
-        self.cacheURL = appSupportDir.appendingPathComponent("indexed-history.json")
-        loadCacheFromDisk()
     }
 
     public var preferredTerminalID: String? {
@@ -69,18 +50,6 @@ public final class PreferencesStore: @unchecked Sendable {
         }
     }
 
-    public var showMenuBarIcon: Bool {
-        get {
-            if defaults.object(forKey: Self.showMenuBarIconKey) == nil {
-                return true
-            }
-            return defaults.bool(forKey: Self.showMenuBarIconKey)
-        }
-        set {
-            defaults.set(newValue, forKey: Self.showMenuBarIconKey)
-        }
-    }
-
     public func itemLimit(for category: SourceCategory) -> Int {
         let key = Self.categoryLimitKeyPrefix + category.rawValue
         let stored = defaults.integer(forKey: key)
@@ -101,82 +70,5 @@ public final class PreferencesStore: @unchecked Sendable {
 
     public func setSourceEnabled(_ sourceID: String, enabled: Bool) {
         defaults.set(enabled, forKey: Self.enabledKeyPrefix + sourceID)
-    }
-
-    public func saveEntries(_ entries: [HistoryEntry], forSource sourceID: String) {
-        lock.lock()
-        cachedEntriesByID = cachedEntriesByID.filter { $0.value.sourceID != sourceID }
-        var orderedIDs: [String] = []
-        orderedIDs.reserveCapacity(entries.count)
-        for entry in entries {
-            cachedEntriesByID[entry.id] = entry
-            orderedIDs.append(entry.id)
-        }
-        orderedEntryIDsBySource[sourceID] = orderedIDs
-        let snapshot = cachedEntriesByID
-        lock.unlock()
-        persistCacheToDisk(snapshot)
-    }
-
-    public func removeEntries(forSource sourceID: String) {
-        saveEntries([], forSource: sourceID)
-    }
-
-    public func cachedEntryIDs(forSource sourceID: String) -> Set<String> {
-        lock.lock()
-        defer { lock.unlock() }
-        return Set(cachedEntriesByID.values.filter { $0.sourceID == sourceID }.map(\.id))
-    }
-
-    public func cachedEntries(forSource sourceID: String) -> [HistoryEntry] {
-        lock.lock()
-        defer { lock.unlock() }
-        if let orderedIDs = orderedEntryIDsBySource[sourceID] {
-            return orderedIDs.compactMap { cachedEntriesByID[$0] }
-        }
-        return cachedEntriesByID.values
-            .filter { $0.sourceID == sourceID }
-            .sorted(by: { lhs, rhs in
-                let lDate = lhs.lastOpened ?? .distantPast
-                let rDate = rhs.lastOpened ?? .distantPast
-                if lDate != rDate { return lDate > rDate }
-                return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
-            })
-    }
-
-    public func updateEntry(_ entry: HistoryEntry) {
-        lock.lock()
-        cachedEntriesByID[entry.id] = entry
-        let snapshot = cachedEntriesByID
-        lock.unlock()
-        persistCacheToDisk(snapshot)
-    }
-
-    public func entry(forID id: String) -> HistoryEntry? {
-        lock.lock()
-        defer { lock.unlock() }
-        return cachedEntriesByID[id]
-    }
-
-    public func allCachedEntries() -> [HistoryEntry] {
-        lock.lock()
-        defer { lock.unlock() }
-        return Array(cachedEntriesByID.values)
-    }
-
-    private func loadCacheFromDisk() {
-        guard let data = try? Data(contentsOf: cacheURL),
-              let decoded = try? JSONDecoder().decode([HistoryEntry].self, from: data) else {
-            return
-        }
-        lock.lock()
-        cachedEntriesByID = Dictionary(uniqueKeysWithValues: decoded.map { ($0.id, $0) })
-        lock.unlock()
-    }
-
-    private func persistCacheToDisk(_ snapshot: [String: HistoryEntry]) {
-        let entries = Array(snapshot.values)
-        guard let data = try? JSONEncoder().encode(entries) else { return }
-        try? data.write(to: cacheURL, options: .atomic)
     }
 }

@@ -9,7 +9,6 @@ public struct VSCodeVariant: Sendable {
     public let fallbackAppNames: [String]
     public let appSupportFolderName: String
     public let bundledCLIRelativePath: String
-    public let isSecondaryWhenMissing: Bool
 
     public init(
         id: String,
@@ -18,8 +17,7 @@ public struct VSCodeVariant: Sendable {
         bundleIdentifiers: [String],
         fallbackAppNames: [String],
         appSupportFolderName: String,
-        bundledCLIRelativePath: String,
-        isSecondaryWhenMissing: Bool = false
+        bundledCLIRelativePath: String
     ) {
         self.id = id
         self.displayName = displayName
@@ -28,7 +26,6 @@ public struct VSCodeVariant: Sendable {
         self.fallbackAppNames = fallbackAppNames
         self.appSupportFolderName = appSupportFolderName
         self.bundledCLIRelativePath = bundledCLIRelativePath
-        self.isSecondaryWhenMissing = isSecondaryWhenMissing
     }
 }
 
@@ -42,7 +39,6 @@ public struct VSCodeFamilyProvider: HistoryProvider {
     public var searchAliases: [String] { variant.searchAliases }
     public var supportedBundleIdentifiers: [String] { variant.bundleIdentifiers }
     public var fallbackAppNames: [String] { variant.fallbackAppNames }
-    public var isSecondaryWhenMissing: Bool { variant.isSecondaryWhenMissing }
 
     public init(variant: VSCodeVariant, appSupportBasePath: String? = nil) {
         self.variant = variant
@@ -99,8 +95,7 @@ public struct VSCodeFamilyProvider: HistoryProvider {
                 bundleIdentifiers: ["com.google.antigravity"],
                 fallbackAppNames: ["Antigravity"],
                 appSupportFolderName: "Antigravity",
-                bundledCLIRelativePath: "Contents/Resources/app/bin/antigravity",
-                isSecondaryWhenMissing: true
+                bundledCLIRelativePath: "Contents/Resources/app/bin/antigravity"
             )),
             VSCodeFamilyProvider(variant: VSCodeVariant(
                 id: "vscodium",
@@ -109,8 +104,7 @@ public struct VSCodeFamilyProvider: HistoryProvider {
                 bundleIdentifiers: ["com.vscodium", "VSCodium"],
                 fallbackAppNames: ["VSCodium"],
                 appSupportFolderName: "VSCodium",
-                bundledCLIRelativePath: "Contents/Resources/app/bin/codium",
-                isSecondaryWhenMissing: true
+                bundledCLIRelativePath: "Contents/Resources/app/bin/codium"
             ))
         ]
     }

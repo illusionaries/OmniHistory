@@ -2,155 +2,79 @@ import AppKit
 import OmniHistoryCore
 import SwiftUI
 
-struct OmniHistoryApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @ObservedObject private var coordinator = AppRuntime.coordinator
+@MainActor
+func runGUIApp() -> Never {
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    withExtendedLifetime(delegate) {
+        app.run()
+    }
+    exit(0)
+}
 
-    static let settingsWindowID = "settings"
+@MainActor
+final class SettingsWindowController {
+    private var window: NSWindow?
 
-    var body: some Scene {
-        MenuBarExtra(isInserted: menuBarInsertedBinding) {
-            MenuBarContent(coordinator: coordinator)
-        } label: {
-            MenuBarLabel(symbolName: menuBarSymbolName, appDelegate: appDelegate)
-        }
-        .menuBarExtraStyle(.menu)
-
-        settingsWindowScene
+    func show() {
+        let window = ensureWindow()
+        window.title = L10n.string("settings.window.title", fallback: "OmniHistory Settings")
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
-    private var settingsWindowScene: some Scene {
-        let scene = Window(
-            L10n.string("settings.window.title", fallback: "OmniHistory Settings"),
-            id: Self.settingsWindowID
-        ) {
-            SettingsWindowHost(
-                coordinator: coordinator,
-                indexer: AppRuntime.indexer,
-                appDelegate: appDelegate
-            )
+    private func ensureWindow() -> NSWindow {
+        if let window {
+            return window
         }
-        .defaultSize(width: 740, height: 520)
-        .windowToolbarStyle(.unified)
-        .windowResizability(.contentMinSize)
 
-        if #available(macOS 15.0, *) {
-            return scene.defaultLaunchBehavior(coordinator.showMenuBarIcon ? .suppressed : .presented)
-        } else {
-            return scene
-        }
-    }
+        let hostingController = NSHostingController(rootView: SettingsView(store: AppRuntime.store))
+        let window = NSWindow(contentViewController: hostingController)
+        window.title = L10n.string("settings.window.title", fallback: "OmniHistory Settings")
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
+        window.setContentSize(NSSize(width: 740, height: 520))
+        window.minSize = NSSize(width: 680, height: 460)
+        window.isReleasedWhenClosed = false
+        window.center()
 
-    private var menuBarInsertedBinding: Binding<Bool> {
-        Binding(
-            get: { coordinator.showMenuBarIcon },
-            set: { coordinator.setShowMenuBarIcon($0) }
-        )
-    }
-
-    private var menuBarSymbolName: String {
-        let preferred = "clock.arrow.trianglehead.counterclockwise.rotate.90"
-        if NSImage(systemSymbolName: preferred, accessibilityDescription: nil) != nil {
-            return preferred
-        }
-        return "rectangle.and.text.magnifyingglass"
+        self.window = window
+        return window
     }
 }
 
-private struct MenuBarLabel: View {
-    let symbolName: String
-    let appDelegate: AppDelegate
-    @Environment(\.openWindow) private var openWindow
+@MainActor
+func installStandardMainMenu() {
+    guard NSApp.mainMenu == nil else { return }
 
-    var body: some View {
-        Image(systemName: symbolName)
-            .accessibilityLabel("OmniHistory")
-            .onAppear {
-                appDelegate.openSettings = { openWindow(id: OmniHistoryApp.settingsWindowID) }
-            }
-    }
-}
+    let mainMenu = NSMenu()
 
-private struct SettingsWindowHost: View {
-    @ObservedObject var coordinator: SyncCoordinator
-    let indexer: SpotlightIndexer
-    let appDelegate: AppDelegate
-    @Environment(\.openWindow) private var openWindow
+    let appMenuItem = NSMenuItem()
+    let appMenu = NSMenu()
+    appMenu.addItem(
+        withTitle: "Quit OmniHistory",
+        action: #selector(NSApplication.terminate(_:)),
+        keyEquivalent: "q"
+    )
+    appMenuItem.submenu = appMenu
+    mainMenu.addItem(appMenuItem)
 
-    var body: some View {
-        SettingsView(coordinator: coordinator, indexer: indexer)
-            .onAppear {
-                appDelegate.openSettings = { openWindow(id: OmniHistoryApp.settingsWindowID) }
-            }
-    }
-}
+    let editMenuItem = NSMenuItem()
+    let editMenu = NSMenu(title: "Edit")
+    editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    editMenuItem.submenu = editMenu
+    mainMenu.addItem(editMenuItem)
 
-private struct MenuBarContent: View {
-    @ObservedObject var coordinator: SyncCoordinator
-    @Environment(\.openWindow) private var openWindow
+    let windowMenuItem = NSMenuItem()
+    let windowMenu = NSMenu(title: "Window")
+    windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+    windowMenuItem.submenu = windowMenu
+    mainMenu.addItem(windowMenuItem)
 
-    private static let timeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        formatter.dateStyle = .none
-        return formatter
-    }()
-
-    var body: some View {
-        let _ = coordinator.appLanguage
-        Text(statusHeaderText)
-
-        if let errorMsg = coordinator.lastErrorMessage {
-            Text("⚠ \(errorMsg)")
-        }
-
-        Divider()
-
-        ForEach(SourceCategory.allCases) { category in
-            Text(L10n.format(
-                "menu.category.summary",
-                fallback: "%@: %d",
-                category.localizedTitle,
-                coordinator.indexedCount(for: category)
-            ))
-        }
-
-        Divider()
-
-        Button(L10n.string("menu.action.refresh", fallback: "Refresh")) {
-            coordinator.detectAll(refreshShellPath: true)
-            Task { await coordinator.syncAll() }
-        }
-        .keyboardShortcut("r")
-        .disabled(coordinator.isSyncing)
-
-        Button(L10n.string("menu.action.settings", fallback: "Settings...")) {
-            NSApp.activate(ignoringOtherApps: true)
-            openWindow(id: OmniHistoryApp.settingsWindowID)
-        }
-        .keyboardShortcut(",")
-
-        Divider()
-
-        Button(L10n.string("menu.action.quit", fallback: "Quit OmniHistory")) {
-            NSApplication.shared.terminate(nil)
-        }
-        .keyboardShortcut("q")
-    }
-
-    private var statusHeaderText: String {
-        if coordinator.isSyncing {
-            return L10n.string("menu.status.syncing", fallback: "Syncing...")
-        }
-        if let lastSync = coordinator.lastSyncDate {
-            let timeStr = Self.timeFormatter.string(from: lastSync)
-            return L10n.format(
-                "menu.status.indexed",
-                fallback: "%d indexed · %@",
-                coordinator.totalIndexedCount,
-                timeStr
-            )
-        }
-        return L10n.string("menu.status.ready", fallback: "Ready")
-    }
+    NSApp.mainMenu = mainMenu
 }

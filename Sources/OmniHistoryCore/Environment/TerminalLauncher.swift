@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-public struct TerminalApp: Sendable, Identifiable, Hashable {
+public struct TerminalApp: Codable, Sendable, Identifiable, Hashable {
     public let id: String
     public let displayName: String
     public let bundleIdentifier: String

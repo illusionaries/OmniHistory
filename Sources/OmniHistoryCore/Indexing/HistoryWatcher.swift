@@ -24,12 +24,23 @@ public final class HistoryWatcher: @unchecked Sendable {
         stop()
     }
 
+    public var activeSourceCount: Int {
+        queue.sync { sources.count }
+    }
+
     public func updateWatchedPaths(_ paths: [String]) {
         let uniquePaths = Array(Set(paths)).sorted()
         queue.async { [weak self] in
             guard let self else { return }
             self.watchedPaths = uniquePaths
             self.teardownSources()
+            if uniquePaths.isEmpty {
+                self.debounceWorkItem?.cancel()
+                self.debounceWorkItem = nil
+                self.fallbackTimer?.cancel()
+                self.fallbackTimer = nil
+                return
+            }
             for path in uniquePaths {
                 self.mountSource(for: path)
             }

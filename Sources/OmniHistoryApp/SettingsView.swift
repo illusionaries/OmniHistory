@@ -52,8 +52,7 @@ private enum SettingsSection: Hashable, Identifiable {
 }
 
 struct SettingsView: View {
-    @ObservedObject var coordinator: SyncCoordinator
-    let indexer: SpotlightIndexer
+    @ObservedObject var store: SettingsStore
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var selection: SettingsSection? = .general
@@ -73,24 +72,19 @@ struct SettingsView: View {
                     .navigationTitle(activeSection.title)
                     .optionalNavigationSubtitle(activeSection.optionalSubtitle)
                     .navigationDestination(for: String.self) { sourceID in
-                        SourceEntriesDetailView(
-                            sourceID: sourceID,
-                            coordinator: coordinator,
-                            indexer: indexer
-                        )
+                        SourceEntriesDetailView(sourceID: sourceID, store: store)
                     }
                     .toolbar {
                         ToolbarItem(placement: .primaryAction) {
                             Button {
-                                coordinator.detectAll(refreshShellPath: true)
-                                Task { await coordinator.syncAll() }
+                                store.requestRefresh()
                             } label: {
                                 Label(
                                     L10n.string("menu.action.refresh", fallback: "Refresh"),
                                     systemImage: "arrow.clockwise"
                                 )
                             }
-                            .disabled(coordinator.isSyncing)
+                            .disabled(store.isSyncing || !store.daemonStatus.isRunning)
                             .help(L10n.string("menu.action.refresh", fallback: "Refresh"))
                         }
                     }
@@ -100,7 +94,7 @@ struct SettingsView: View {
         .onChange(of: selection) { _ in
             navigationPath = NavigationPath()
         }
-        .environment(\.locale, coordinator.activeLocale)
+        .environment(\.locale, store.activeLocale)
         .frame(minWidth: 680, idealWidth: 740, minHeight: 460, idealHeight: 520)
     }
 
@@ -110,12 +104,12 @@ struct SettingsView: View {
         List(selection: $selection) {
             Section {
                 sidebarRow(for: .general, count: nil)
-                sidebarRow(for: .category(.editor), count: coordinator.indexedCount(for: .editor))
-                sidebarRow(for: .category(.codingAgent), count: coordinator.indexedCount(for: .codingAgent))
-                sidebarRow(for: .category(.sshHost), count: coordinator.indexedCount(for: .sshHost))
+                sidebarRow(for: .category(.editor), count: store.indexedCount(for: .editor))
+                sidebarRow(for: .category(.codingAgent), count: store.indexedCount(for: .codingAgent))
+                sidebarRow(for: .category(.sshHost), count: store.indexedCount(for: .sshHost))
             } header: {
                 HStack(spacing: 9) {
-                    if let appImg = indexer.resolveIconImage(appURL: nil, bundledIconName: "omnihistory") {
+                    if let appImg = store.indexer.resolveIconImage(appURL: nil, bundledIconName: "omnihistory") {
                         Image(nsImage: appImg)
                             .resizable()
                             .interpolation(.high)
@@ -139,24 +133,35 @@ struct SettingsView: View {
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 7) {
                 Circle()
-                    .fill(coordinator.isSyncing ? Color.orange : Color.green)
+                    .fill(sidebarStatusColor)
                     .frame(width: 7, height: 7)
 
-                if coordinator.isSyncing {
-                    Text(L10n.string("settings.sidebar.syncing", fallback: "Syncing..."))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(L10n.format("settings.general.total_indexed", fallback: "%d indexed", coordinator.totalIndexedCount))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Text(sidebarStatusText)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 Spacer()
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
         }
+    }
+
+    private var sidebarStatusColor: Color {
+        if store.isSyncing {
+            return .orange
+        }
+        return store.daemonStatus.isRunning ? .green : Color.secondary.opacity(0.45)
+    }
+
+    private var sidebarStatusText: String {
+        if store.isSyncing {
+            return L10n.string("settings.sidebar.syncing", fallback: "Syncing...")
+        }
+        if !store.daemonStatus.isRunning {
+            return L10n.format("settings.sidebar.stale_cached", fallback: "Paused · %d cached", store.totalIndexedCount)
+        }
+        return L10n.format("settings.general.total_indexed", fallback: "%d indexed", store.totalIndexedCount)
     }
 
     private func sidebarRow(for section: SettingsSection, count: Int?) -> some View {
@@ -199,9 +204,9 @@ struct SettingsView: View {
     private var detailContent: some View {
         switch activeSection {
         case .general:
-            GeneralSettingsPane(coordinator: coordinator)
+            GeneralSettingsPane(store: store)
         case .category(let cat):
-            CategorySourcesPane(category: cat, coordinator: coordinator, indexer: indexer)
+            CategorySourcesPane(category: cat, store: store)
         }
     }
 
@@ -214,7 +219,7 @@ struct SettingsView: View {
 // MARK: - General Pane
 
 private struct GeneralSettingsPane: View {
-    @ObservedObject var coordinator: SyncCoordinator
+    @ObservedObject var store: SettingsStore
     @State private var launchAtLogin: Bool = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -223,11 +228,11 @@ private struct GeneralSettingsPane: View {
                 Picker(
                     L10n.string("settings.general.terminal", fallback: "Terminal"),
                     selection: Binding(
-                        get: { coordinator.activeTerminal.id },
-                        set: { coordinator.setPreferredTerminal(id: $0) }
+                        get: { store.activeTerminal.id },
+                        set: { store.setPreferredTerminal(id: $0) }
                     )
                 ) {
-                    ForEach(coordinator.terminals.filter(\.isInstalled)) { terminal in
+                    ForEach(store.installedTerminals) { terminal in
                         Text(terminal.displayName).tag(terminal.id)
                     }
                 }
@@ -235,8 +240,8 @@ private struct GeneralSettingsPane: View {
                 Picker(
                     L10n.string("settings.general.open_mode", fallback: "Open In"),
                     selection: Binding(
-                        get: { coordinator.terminalOpenMode },
-                        set: { coordinator.setTerminalOpenMode($0) }
+                        get: { store.terminalOpenMode },
+                        set: { store.setTerminalOpenMode($0) }
                     )
                 ) {
                     Text(L10n.string("settings.general.open_mode.new_tab", fallback: "New Tab"))
@@ -245,13 +250,13 @@ private struct GeneralSettingsPane: View {
                         .tag(TerminalOpenMode.newWindow)
                 }
                 .pickerStyle(.segmented)
-                .disabled(!coordinator.activeTerminal.supportsTabs)
+                .disabled(!store.activeTerminal.supportsTabs)
             } footer: {
-                if !coordinator.activeTerminal.supportsTabs {
+                if !store.activeTerminal.supportsTabs {
                     Text(L10n.format(
                         "settings.general.tabs_unsupported_hint",
                         fallback: "%@ opens in a new window",
-                        coordinator.activeTerminal.displayName
+                        store.activeTerminal.displayName
                     ))
                 } else if let note = optionalL10n("note.general.terminal_footer") {
                     Text(note)
@@ -262,8 +267,8 @@ private struct GeneralSettingsPane: View {
                 ForEach(SourceCategory.allCases) { category in
                     Stepper(
                         value: Binding(
-                            get: { coordinator.itemLimit(for: category) },
-                            set: { coordinator.setItemLimit($0, for: category) }
+                            get: { store.itemLimit(for: category) },
+                            set: { store.setItemLimit($0, for: category) }
                         ),
                         in: 5...150,
                         step: 5
@@ -271,7 +276,7 @@ private struct GeneralSettingsPane: View {
                         HStack {
                             Text(category.localizedTitle)
                             Spacer()
-                            Text("\(coordinator.itemLimit(for: category))")
+                            Text("\(store.itemLimit(for: category))")
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
@@ -289,8 +294,8 @@ private struct GeneralSettingsPane: View {
                 Picker(
                     L10n.string("settings.general.language", fallback: "Language"),
                     selection: Binding(
-                        get: { coordinator.appLanguage },
-                        set: { coordinator.setAppLanguage($0) }
+                        get: { store.appLanguage },
+                        set: { store.setAppLanguage($0) }
                     )
                 ) {
                     ForEach(AppLanguage.allCases) { language in
@@ -308,37 +313,91 @@ private struct GeneralSettingsPane: View {
                         }
                     )
                 )
-
-                Toggle(
-                    L10n.string("settings.general.show_menu_bar_icon", fallback: "Show Menu Bar Icon"),
-                    isOn: Binding(
-                        get: { coordinator.showMenuBarIcon },
-                        set: { coordinator.setShowMenuBarIcon($0) }
-                    )
-                )
             } footer: {
-                if !coordinator.showMenuBarIcon {
-                    Text(L10n.string(
-                        "settings.general.menu_bar_hidden_hint",
-                        fallback: "Launch OmniHistory again to reopen Settings."
-                    ))
-                } else if let note = optionalL10n("note.general.app_footer") {
+                if let note = optionalL10n("note.general.app_footer") {
                     Text(note)
                 }
             }
 
             Section {
-                Button(role: .destructive) {
-                    NSApplication.shared.terminate(nil)
-                } label: {
-                    Text(L10n.string("menu.action.quit", fallback: "Quit OmniHistory"))
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
+                let status = store.daemonStatus
+
+                LabeledContent(L10n.string("settings.daemon.status", fallback: "Status")) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(status.isRunning ? Color.green : Color.secondary.opacity(0.45))
+                            .frame(width: 8, height: 8)
+                        Text(status.isRunning
+                            ? L10n.string("settings.daemon.status.running", fallback: "Running")
+                            : L10n.string("settings.daemon.status.stopped", fallback: "Stopped"))
+                            .foregroundStyle(status.isRunning ? .primary : .secondary)
+                    }
                 }
-                .buttonStyle(.borderless)
+
+                if let pid = status.pid {
+                    LabeledContent(L10n.string("settings.daemon.pid", fallback: "PID")) {
+                        Text("\(pid)")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if let bytes = status.memoryFootprintBytes {
+                    LabeledContent(L10n.string("settings.daemon.memory", fallback: "Memory")) {
+                        Text(Self.formatMemory(bytes))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                LabeledContent(L10n.string("settings.daemon.watched_paths", fallback: "Watched Paths")) {
+                    Text("\(status.watchedPathCount)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+
+                if let lastSync = store.lastSyncDate {
+                    LabeledContent(L10n.string("settings.daemon.last_sync", fallback: "Last Sync")) {
+                        Text(lastSync, style: .time)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if let errorMsg = store.lastErrorMessage {
+                    LabeledContent(L10n.string("settings.daemon.error", fallback: "Error")) {
+                        Text(errorMsg)
+                            .foregroundStyle(.orange)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+
+                if status.isRunning {
+                    Button(role: .destructive) {
+                        store.stopDaemon()
+                    } label: {
+                        Text(L10n.string("settings.daemon.stop", fallback: "Stop Daemon"))
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                } else {
+                    Button {
+                        store.startDaemon()
+                    } label: {
+                        Text(L10n.string("settings.daemon.start", fallback: "Start Daemon"))
+                            .foregroundStyle(Color.accentColor)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                }
+            } header: {
+                Text(L10n.string("settings.general.daemon_section", fallback: "Daemon"))
             } footer: {
-                if let note = optionalL10n("note.general.quit_footer") {
+                if let note = optionalL10n("note.daemon.footer") {
                     Text(note)
                 }
             }
@@ -346,7 +405,21 @@ private struct GeneralSettingsPane: View {
         .formStyle(.grouped)
         .onAppear {
             launchAtLogin = SMAppService.mainApp.status == .enabled
+            store.reloadFromDisk()
         }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                store.refreshDaemonStatus()
+            }
+        }
+    }
+
+    private static func formatMemory(_ bytes: UInt64) -> String {
+        let formatter = ByteCountFormatter()
+        formatter.allowedUnits = [.useMB, .useKB]
+        formatter.countStyle = .memory
+        return formatter.string(fromByteCount: Int64(bytes))
     }
 
     private func updateLaunchAtLogin(_ enabled: Bool) {
@@ -370,11 +443,10 @@ private struct GeneralSettingsPane: View {
 
 private struct CategorySourcesPane: View {
     let category: SourceCategory
-    @ObservedObject var coordinator: SyncCoordinator
-    let indexer: SpotlightIndexer
+    @ObservedObject var store: SettingsStore
 
     var body: some View {
-        let all = coordinator.statuses(for: category)
+        let all = store.statuses(for: category)
         let active = all.filter { $0.availability.canIndex }
         let limited = all.filter { $0.availability.isDisabledByLimitation }
         let missing = all.filter { $0.availability.state == .unavailable }
@@ -383,7 +455,7 @@ private struct CategorySourcesPane: View {
             if !active.isEmpty {
                 Section {
                     ForEach(active) { status in
-                        SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
+                        SourceFormRow(status: status, store: store)
                     }
                 } footer: {
                     if let note = optionalL10n("note.sources.active_footer") {
@@ -395,7 +467,7 @@ private struct CategorySourcesPane: View {
             if !limited.isEmpty {
                 Section {
                     ForEach(limited) { status in
-                        SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
+                        SourceFormRow(status: status, store: store)
                     }
                 } header: {
                     Text(L10n.string("settings.sources.limitations", fallback: "Current Limitations"))
@@ -409,7 +481,7 @@ private struct CategorySourcesPane: View {
             if !missing.isEmpty {
                 Section {
                     ForEach(missing) { status in
-                        SourceFormRow(status: status, coordinator: coordinator, indexer: indexer)
+                        SourceFormRow(status: status, store: store)
                     }
                 } header: {
                     Text(L10n.string("settings.sources.not_installed", fallback: "Not Installed"))
@@ -426,8 +498,7 @@ private struct CategorySourcesPane: View {
 
 private struct SourceFormRow: View {
     let status: SourceStatus
-    @ObservedObject var coordinator: SyncCoordinator
-    let indexer: SpotlightIndexer
+    @ObservedObject var store: SettingsStore
 
     var body: some View {
         HStack(spacing: 11) {
@@ -436,7 +507,7 @@ private struct SourceFormRow: View {
                     HStack(spacing: 11) {
                         rowContent
                         Spacer()
-                        if status.isEnabled {
+                        if status.indexedCount > 0 || status.isEnabled {
                             Text("\(status.indexedCount)")
                                 .font(.system(size: 11, weight: .medium))
                                 .monospacedDigit()
@@ -453,7 +524,7 @@ private struct SourceFormRow: View {
 
                 Toggle("", isOn: Binding(
                     get: { status.isEnabled },
-                    set: { coordinator.setSourceEnabled(status.id, enabled: $0) }
+                    set: { store.setSourceEnabled(status.id, enabled: $0) }
                 ))
                 .labelsHidden()
                 .toggleStyle(.switch)
@@ -468,7 +539,7 @@ private struct SourceFormRow: View {
 
     @ViewBuilder
     private var rowContent: some View {
-        if let nsImage = indexer.resolveIconImage(
+        if let nsImage = store.indexer.resolveIconImage(
             appURL: status.availability.appURL,
             bundledIconName: status.bundledIconName
         ) {
@@ -538,17 +609,16 @@ private struct SourceFormRow: View {
 
 private struct SourceEntriesDetailView: View {
     let sourceID: String
-    @ObservedObject var coordinator: SyncCoordinator
-    let indexer: SpotlightIndexer
+    @ObservedObject var store: SettingsStore
 
     @State private var searchText = ""
 
     private var status: SourceStatus? {
-        coordinator.status(forSource: sourceID)
+        store.status(forSource: sourceID)
     }
 
     private var entries: [HistoryEntry] {
-        let all = coordinator.cachedEntries(forSource: sourceID)
+        let all = store.cachedEntries(forSource: sourceID)
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return all }
         return all.filter {
@@ -573,9 +643,9 @@ private struct SourceEntriesDetailView: View {
                 List(entries) { entry in
                     IndexedEntryRow(
                         entry: entry,
-                        locale: coordinator.activeLocale,
+                        locale: store.activeLocale,
                         onOpen: {
-                            _ = coordinator.openEntry(uniqueIdentifier: entry.id)
+                            _ = store.openEntry(uniqueIdentifier: entry.id)
                         }
                     )
                 }
@@ -588,15 +658,14 @@ private struct SourceEntriesDetailView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    coordinator.detectAll(refreshShellPath: true)
-                    Task { await coordinator.syncAll() }
+                    store.requestRefresh()
                 } label: {
                     Label(
                         L10n.string("menu.action.refresh", fallback: "Refresh"),
                         systemImage: "arrow.clockwise"
                     )
                 }
-                .disabled(coordinator.isSyncing)
+                .disabled(store.isSyncing || !store.daemonStatus.isRunning)
                 .help(L10n.string("menu.action.refresh", fallback: "Refresh"))
             }
         }

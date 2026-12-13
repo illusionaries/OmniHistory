@@ -175,15 +175,6 @@ public enum TerminalOpenMode: String, Codable, Sendable, CaseIterable, Identifia
     case newWindow
 
     public var id: String { rawValue }
-
-    public var localizedTitle: String {
-        switch self {
-        case .newTab:
-            return L10n.string("settings.general.open_mode.new_tab", fallback: "New Tab")
-        case .newWindow:
-            return L10n.string("settings.general.open_mode.new_window", fallback: "New Window")
-        }
-    }
 }
 
 public enum SourceAvailabilityState: String, Codable, Sendable, Hashable {
@@ -198,7 +189,7 @@ public enum SourceAvailabilityState: String, Codable, Sendable, Hashable {
     case unavailable
 }
 
-public struct SourceAvailability: Sendable, Hashable {
+public struct SourceAvailability: Codable, Sendable, Hashable {
     public let state: SourceAvailabilityState
     public let appURL: URL?
     public let cliExecutablePath: String?
@@ -249,7 +240,6 @@ public struct SourceStatus: Sendable, Identifiable {
     public let bundledIconName: String?
     public let isEnabled: Bool
     public let indexedCount: Int
-    public let isSecondaryWhenMissing: Bool
 
     public init(
         id: String,
@@ -258,8 +248,7 @@ public struct SourceStatus: Sendable, Identifiable {
         availability: SourceAvailability,
         bundledIconName: String?,
         isEnabled: Bool,
-        indexedCount: Int,
-        isSecondaryWhenMissing: Bool = false
+        indexedCount: Int
     ) {
         self.id = id
         self.displayName = displayName
@@ -268,6 +257,64 @@ public struct SourceStatus: Sendable, Identifiable {
         self.bundledIconName = bundledIconName
         self.isEnabled = isEnabled
         self.indexedCount = indexedCount
-        self.isSecondaryWhenMissing = isSecondaryWhenMissing
+    }
+}
+
+public struct SourceSnapshot: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let displayName: String
+    public let category: SourceCategory
+    public let availability: SourceAvailability
+    public let bundledIconName: String?
+    public let indexedCount: Int
+
+    public init(
+        id: String,
+        displayName: String,
+        category: SourceCategory,
+        availability: SourceAvailability,
+        bundledIconName: String?,
+        indexedCount: Int
+    ) {
+        self.id = id
+        self.displayName = displayName
+        self.category = category
+        self.availability = availability
+        self.bundledIconName = bundledIconName
+        self.indexedCount = indexedCount
+    }
+}
+
+public struct DaemonSnapshot: Codable, Sendable, Equatable {
+    public let sources: [SourceSnapshot]
+    public let terminals: [TerminalApp]
+    public let entriesBySource: [String: [HistoryEntry]]
+    public let watchPaths: [String]
+    public let lastSyncDate: Date?
+    public let lastErrorMessage: String?
+
+    public init(
+        sources: [SourceSnapshot] = [],
+        terminals: [TerminalApp] = [],
+        entriesBySource: [String: [HistoryEntry]] = [:],
+        watchPaths: [String] = [],
+        lastSyncDate: Date? = nil,
+        lastErrorMessage: String? = nil
+    ) {
+        self.sources = sources
+        self.terminals = terminals
+        self.entriesBySource = entriesBySource
+        self.watchPaths = watchPaths
+        self.lastSyncDate = lastSyncDate
+        self.lastErrorMessage = lastErrorMessage
+    }
+
+    public func entry(forID id: String) -> HistoryEntry? {
+        for entries in entriesBySource.values {
+            if let match = entries.first(where: { $0.id == id }) {
+                return match
+            }
+        }
+        return nil
     }
 }
