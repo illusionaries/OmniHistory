@@ -10,7 +10,6 @@ public struct KimiCodeProvider: HistoryProvider {
     public let fallbackAppNames = ["Kimi Code"]
     public let cliExecutableNames = ["kimi"]
     public let bundledIconName: String? = "kimi-code"
-    public let limitationReasonKey: String? = "limitation.resume_not_supported"
 
     private let baseDir: String
 
@@ -50,8 +49,8 @@ public struct KimiCodeProvider: HistoryProvider {
         }
 
         if let appURL = context.availability.appURL {
-            // Try deep link `kimi-code://session/<id>` first, or bring Kimi Code.app to front
-            if let deepLink = URL(string: "kimi-code://session/\(sessionID)") {
+            // Kimi Code Desktop exposes session resume as `kimi-code://sessions/<id>`.
+            if let deepLink = URL(string: "kimi-code://sessions/\(sessionID)") {
                 let config = NSWorkspace.OpenConfiguration()
                 config.activates = true
                 NSWorkspace.shared.open([deepLink], withApplicationAt: appURL, configuration: config) { _, error in

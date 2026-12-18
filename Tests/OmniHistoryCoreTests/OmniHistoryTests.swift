@@ -306,9 +306,10 @@ final class OmniHistoryTests: XCTestCase {
         coordinator.setSourceEnabled("absent-editor", enabled: true)
         XCTAssertFalse(coordinator.statuses.first(where: { $0.id == "absent-editor" })!.isEnabled)
 
-        // Kimi Code and dsh are disabled under current limitations
-        XCTAssertEqual(KimiCodeProvider(baseDir: tempDir.path).detectAvailability().state, .unsupportedLimitation)
-        XCTAssertFalse(KimiCodeProvider(baseDir: tempDir.path).detectAvailability().canIndex)
+        // Kimi Code supports session resume; dsh remains disabled under current limitations
+        let kimiProvider = KimiCodeProvider(baseDir: tempDir.path)
+        XCTAssertNil(kimiProvider.limitationReasonKey)
+        XCTAssertNotEqual(kimiProvider.detectAvailability().state, .unsupportedLimitation)
         XCTAssertEqual(DshProvider(baseDir: tempDir.path).detectAvailability().state, .unsupportedLimitation)
         XCTAssertFalse(DshProvider(baseDir: tempDir.path).detectAvailability().canIndex)
 
